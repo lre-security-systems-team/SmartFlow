@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block head %}
+<title>Dashboard</title>
+<style>
+    .img_container {
+        position: relative;
+        bottom: 550px;
+        left: 500px;
+    }
+</style>
+{% endblock %}
+
+
+{% block body %}
+<br>
+<div>
+    <h1 style="display:inline">SmartFlow Dashboard</h1>
+    <a style="display:inline" class="btn btn-success float-right" href="/">Go back</a>
+</div>
+<br><br><br><br>
+
+<div class="container-fluid">
+    <div class="col-md-3 col-lg-3 d-md-block bg-light sidebar collapse">
+        <h1>Capteurs</h1>
+        <br>
+        <div class="btn-group-vertical" role="group" aria-label="Group of buttons">
+            <a type="button" class="btn btn-primary" href="/temperature/">Capteur Température</a>
+            <br><br>
+            <a type="button" class="btn btn-primary" href="/humidity/">Capteur Humidité</a>
+            <br><br>
+            <a type="button" class="btn btn-primary" href="/light/">Capteur Luminosité</a>
+            <br><br>
+            <a type="button" class="btn btn-primary" href="/sound/">Capteur Sonore</a>
+            <br><br>
+            <a type="button" class="btn btn-primary" href="/pir/">Capteur Présence</a>
+            <br><br>
+        </div>
+    </div>
+</div>
+
+
+{% if capteur == 'temperature' %}
+<div class="img_container">
+    <img src="/temperature.png" alt="Daily temperature" height="600">
+</div>
+{% elif capteur == 'humidity' %}
+<div class="img_container">
+    <img src="/humidity.png" alt="Daily humidity" height="600">
+</div>
+{% elif capteur == 'light' %}
+<div class="img_container">
+    <img src="/light.png" alt="Daily light level" height="600">
+</div>
+{% elif capteur == 'sound' %}
+<div class="img_container">
+    <img src="/sound.png" alt="Daily sound level" height="600">
+</div>
+{% elif capteur == 'pir' %}
+<div class="img_container">
+    <img src="/pir.png" alt="Daily presence detected" height="600">
+</div>
+{% endif %}
+
+
+
+{% endblock %}

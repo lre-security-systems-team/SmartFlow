@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+
+{% block head %}
+<title>TEST</title>
+<style type="text/css">
+    .header{
+        text-align: center;
+        background-color: rgb(76, 158, 230);
+        height: 70px;
+        line-height: 80px;
+    }
+    .chart{
+        margin-top: 30px;
+        text-align: center;
+    }
+</style>
+{% endblock %}
+
+
+{% block body %}
+<br>
+<div class="header">
+    <h1 style="display:inline">Capteur d'humidité</h1>
+    <a style="display:inline" class="btn btn-success float-right" href="/dashboard/">Go back</a>
+</div>
+
+<img src="/{{capteurs}}.png"
+     alt="random points as png"
+     height="600"
+     Align="right"
+>
+
+{% endblock %}

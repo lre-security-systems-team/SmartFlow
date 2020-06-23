@@ -1,0 +1,77 @@
+# -*- coding:utf-8 -*-
+
+""" Extract iBat sensors data from Elasticsearch indices """
+
+from elasticsearch import Elasticsearch
+import urllib3
+
+class Collector:
+    SERVER = 'bics-es.u-strasbg.fr'
+    LOGIN = 'bics'
+    PASSWORD = 'LQ//Gpm8KM3nQex+gj9GqvW05jKp3yJ9YwEcYUWnzc0='
+    
+
+    def __init__(self, captor):
+        self.captor = captor #ex: captor = "temperature"
+    
+    def get_data(self):
+        Q_IBAT_DEMO = {
+            "size": 0,
+            "query": {
+                "bool": {
+                    "filter": [
+                    {
+                        "range": {
+                            "@timestamp": {
+                                "gte": "now-1d/d",
+                                "lte": "now/d"
+                            }
+                        }
+                    }]
+                }
+            },
+            "aggs": {
+                "2": {
+                    "date_histogram": {
+                        "interval": "5m",
+                        "field": "@timestamp",
+                        "min_doc_count":0,
+                        "format": "epoch_millis"
+                    },
+                    "aggs": {
+                        "1":{
+                            "avg": {"field": self.captor}
+                        }
+                    }
+                }
+            }
+        }
+
+        # Disable warning for self-signed certificats
+        urllib3.disable_warnings()
+        
+        # Connect to Elasticsearch cluster
+        try:
+            es = Elasticsearch(
+                [self.SERVER],
+                http_auth=(self.LOGIN, self.PASSWORD),
+                port=8443,
+                use_ssl=True,
+                verify_certs=False
+            )
+            print("Connected", es.info())
+        except Exception as ex:
+            print("Error:", ex)
+        
+        # Search request
+        result = es.search(index="ibat-*", body=Q_IBAT_DEMO, size=0)
+        
+        temp = result['aggregations']['2']['buckets']
+        
+        data_dic = {'key' : [], 'value' : []}
+        for dic in temp:
+            data_dic['key'].append(dic['key'])
+            data_dic['value'].append(dic['1']['value'])
+        
+        print("\n")
+        return data_dic
