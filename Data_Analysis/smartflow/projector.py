@@ -25,16 +25,16 @@ class Projector:
         axis = fig.add_subplot()
         
         #Modifie le titre du graphique et le label de l'axe Y en fonction du capteur en argument
-        if captor == 'temperature':
+        if self.captor == 'temperature':
             axis.set_title("Données des capteurs de tempétature")
             axis.set_ylabel("Température")
-        elif captor == 'humidity':
-            axis.set_title("Données des capteurs d'humidité'")
+        elif self.captor == 'humidity':
+            axis.set_title("Données des capteurs d'humidité")
             axis.set_ylabel("Humidité")
-        elif captor == 'light':
+        elif self.captor == 'light':
             axis.set_title("Données des capteurs de luminosité")
             axis.set_ylabel("Niveau lumineux")
-        elif captor == 'sound':
+        elif self.captor == 'sound':
             axis.set_title("Données des capteurs sonore")
             axis.set_ylabel("Niveau sonore")
         else:   #captor == 'pir'
