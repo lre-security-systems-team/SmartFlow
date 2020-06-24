@@ -7,7 +7,7 @@ from flask import Response
 
 
 class Projector:
-    def __init__(self, X, Y, captor): #rajouter un argument rules
+    def __init__(self, X, Y, captor):
         #X = donnée du temps sur dataframe df_T
         self.X = X
         
@@ -16,21 +16,39 @@ class Projector:
         
         #captor = le nom du capteur à afficher
         self.captor = captor
-        #self.rule = rules
 
    
     def _displayAnalyses(self):
 
+        #Créer une figure et ses axes avec matplotlib
         fig = Figure()
         axis = fig.add_subplot()
         
-        axis.set_title("Données capteurs")
+        #Modifie le titre du graphique et le label de l'axe Y en fonction du capteur en argument
+        if captor == 'temperature':
+            axis.set_title("Données des capteurs de tempétature")
+            axis.set_ylabel("Température")
+        elif captor == 'humidity':
+            axis.set_title("Données des capteurs d'humidité'")
+            axis.set_ylabel("Humidité")
+        elif captor == 'light':
+            axis.set_title("Données des capteurs de luminosité")
+            axis.set_ylabel("Niveau lumineux")
+        elif captor == 'sound':
+            axis.set_title("Données des capteurs sonore")
+            axis.set_ylabel("Niveau sonore")
+        else:   #captor == 'pir'
+            axis.set_title("Données des capteurs de présence")
+            axis.set_ylabel("Présence")
+
+        #Trace le graphique avec un nuage de points reliés
         axis.plot(self.X, self.Y, "ob-", label = self.captor)
+
+        #Nome l'axe X et ajoute les légendes sur le graphique
         axis.set_xlabel("Time")
-        axis.set_ylabel(self.captor)
         axis.legend()
 
+        #Retourne le graphique en image PNG que Flask va afficher à la volée
         output = io.BytesIO()
         FigureCanvasAgg(fig).print_png(output)
-
         return Response(output.getvalue(), mimetype="image/png")
