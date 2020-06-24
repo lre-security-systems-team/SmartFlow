@@ -1,5 +1,11 @@
 # -*- coding:utf-8 -*-
 
+"""
+Script pour afficher l'évolution des données d'un capteur sous forme de graphique
+Utilisation de la librairie matplotlib
+Renvoie le graphique en image pouvant être affiché à la volée sur un site Flask
+"""
+
 import io
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
