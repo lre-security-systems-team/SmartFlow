@@ -44,7 +44,3 @@ def analyse(captor):
     graph = proj_T._displayAnalyses()
 
     return graph    #retourne le graphique pour l'afficher sur le site Flask
-
-
-if __name__ == "__main__":
-    analyse()

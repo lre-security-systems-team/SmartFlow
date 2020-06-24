@@ -14,13 +14,13 @@ class Collector:
     def __init__(self, captor):
         self.captor = captor 
 
-"""Nom de chaques capteurs sur Kibana
-    captor = "temperature"
-    captor = "humidity"
-    captor = "light"
-    captor = "pir"
-    captor = "sound"
-"""
+    """Nom de chaques capteurs sur Kibana
+        captor = "temperature"
+        captor = "humidity"
+        captor = "light"
+        captor = "pir"
+        captor = "sound"
+    """
     
     def get_data(self):
         """ Q_IBAT_DEMO
