@@ -9,6 +9,7 @@ Utilisation de la librairie Pytest
 import pytest
 import numpy as np
 from matplotlib.figure import Figure
+import flask
 
 # Import des différents scripts à tester
 #import app
@@ -41,29 +42,48 @@ class TestCollector:
 class TestProjector:
 
     @classmethod
-    def setup_TestProj(cls):
+    def setup_class(cls):
         # Pas besoin d'avoir les données Ibat pour le test
         cls.X = np.linspace(0, 287)
-        cls.Y = np.sin(X)
-        proj = projector.Projector(cls.X, cls.Y, "temperature")
-
+        cls.Y = np.sin(cls.X)
+        cls.proj = projector.Projector(cls.X, cls.Y, "temperature")
+        
     def test_title(self):
-        assert self.proj.axis.get_title() == 'Données des capteurs de tempétature'
+        self.proj.axis_title
+        assert self.proj.axis.get_title() == "Données des capteurs de tempétature"
 
     def test_y_label(self):
-        assert self.proj.axis.get_ylabel() == 'Température'
+        self.proj.y_label
+        assert self.proj.axis.get_ylabel() == "Température"
 
     def test_return_type(self):
         img = self.proj._displayAnalyses()
-        assert type(img) == flask.wrappers.Response
+        assert type(img) is flask.wrappers.Response
 
 
-"""X = np.linspace(0,287)
+"""
+X = np.linspace(0,287)
 Y = np.sin(X)
 test = projector.Projector(X, Y, "temperature")
 a = test._displayAnalyses()
 #<class 'flask.wrappers.Response'>
-print(type(a))"""
+print(type(a))
+"""
+
+
+"""
+X = np.linspace(0,287)
+Y = np.sin(X)
+proj = projector.Projector(X, Y, "temperature")
+proj.axis_title
+a = proj.axis.get_title()
+
+print(type(a))
+print("\n")
+print(a)
+"""
+
+
 """
 class TestForest:
     pass
