@@ -30,7 +30,7 @@ class Projector:
     # Modifie le titre du graphique en fonction du capteur en argument
     @property
     def axis_title(self):
-        if self.captor == 'temperature': 
+        if self.captor == 'temperature':
             return self.axis.set_title("Données des capteurs de tempétature")
         elif self.captor == 'humidity':
             return self.axis.set_title("Données des capteurs d'humidité")
@@ -38,8 +38,10 @@ class Projector:
             return self.axis.set_title("Données des capteurs de luminosité")
         elif self.captor == 'sound':
             return self.axis.set_title("Données des capteurs sonore")
-        else:  # captor == 'pir'
+        elif self.captor == 'pir':
             return self.axis.set_title("Données des capteurs de présence")
+        else:
+            raise AttributeError
 
     # Modifie le label de l'axe Y en fonction du capteur en argument
     @property
@@ -52,12 +54,14 @@ class Projector:
             return self.axis.set_ylabel("Niveau lumineux")
         elif self.captor == 'sound':
             return self.axis.set_ylabel("Niveau sonore")
-        else:  # captor == 'pir'
+        elif self.captor == 'pir':
             return self.axis.set_ylabel("Présence")
+        else:
+            raise AttributeError
 
     def _displayAnalyses(self):
 
-        #Défini le titre du graphique et le nom de l'axe Y grâce aux fonctions axis_title et y_label
+        # Défini le titre du graphique et le nom de l'axe Y grâce aux fonctions axis_title et y_label
         self.axis_title
         self.y_label
 

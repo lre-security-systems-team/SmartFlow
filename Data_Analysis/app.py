@@ -8,12 +8,14 @@ import analyser
 
 app = Flask(__name__)
 
+
 class Webapp:
     def __init__(self):
         self.capteurs = "temperature"
 
+
 web = Webapp()
-        
+
 # app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///posts.db'
 # db = SQLAlchemy(app)
 
@@ -39,7 +41,6 @@ class DB_S(db.Model):
 """
 
 
-
 @app.route('/')
 def index():
     return render_template('index.html')
@@ -53,11 +54,12 @@ def dashboard():
 
 """POUR AFFICHER LA TEMPERATURE"""
 
+
 @app.route('/temperature/')
 def temperature():
     web.capteurs = "temperature"
-    return redirect("/dashboard/") 
-    
+    return redirect("/dashboard/")
+
 
 @app.route("/temperature.png")
 def plot_temperature():
@@ -67,11 +69,13 @@ def plot_temperature():
 
 """ POUR AFFICHER L'HUMIDITÉ """
 
+
 @app.route('/humidity/')
 def humidity():
     web.capteurs = "humidity"
     return redirect("/dashboard/")
-    
+
+
 @app.route("/humidity.png")
 def plot_humidity():
     plot = analyser.analyse(web.capteurs)
@@ -80,10 +84,12 @@ def plot_humidity():
 
 """ POUR AFFICHER LA LUMINOSITÉ """
 
+
 @app.route('/light/')
 def light():
     web.capteurs = "light"
-    return redirect("/dashboard/")   
+    return redirect("/dashboard/")
+
 
 @app.route("/light.png")
 def plot_light():
@@ -93,10 +99,12 @@ def plot_light():
 
 """ POUR AFFICHER LES PRESENCES """
 
+
 @app.route('/pir/')
 def pir():
     web.capteurs = "pir"
     return redirect("/dashboard/")
+
 
 @app.route("/pir.png")
 def plot_pir():
@@ -106,10 +114,12 @@ def plot_pir():
 
 """ POUR AFFICHER L'INTENSITÉ SONORE """
 
+
 @app.route('/sound/')
 def sound():
     web.capteurs = "sound"
     return redirect("/dashboard/")
+
 
 @app.route("/sound.png")
 def plot_sound():
@@ -118,9 +128,12 @@ def plot_sound():
 
 
 """ PAGE DE TESTS """
+
+
 @app.route("/test/")
 def test():
     return web.capteurs
+
 
 if __name__ == "__main__":
     app.run(debug=True)

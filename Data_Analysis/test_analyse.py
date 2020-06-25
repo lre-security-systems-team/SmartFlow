@@ -7,6 +7,7 @@ Utilisation de la librairie Pytest
 
 Pour lancer les tests :
 écrire dans le panneau de commande  python -m pytest
+python -m pytest -s     pour afficher des print()
 """
 
 import pytest
@@ -40,10 +41,10 @@ class TestAnalyser:
 
 class TestCollector:
 
-    @classmethod
-    def setup_class(cls):
-        cls.col = collector.Collector("temperature")
-        cls.dic = cls.col.get_data()
+    # Initialise les méthodes de test de la classe
+    def setup_method(self):
+        self.col = collector.Collector("temperature")
+        self.dic = self.col.get_data()
 
     def test_len_dic(self):
         assert len(self.dic) == 2
@@ -57,15 +58,29 @@ class TestCollector:
     def test_value_type(self):
         assert type(self.dic['value'][0]) is float
 
+    def test_col_wrong_captor(self):
+        col = collector.Collector("wrong_cap")
+        dic = col.get_data()
+        with pytest.raises(AssertionError):
+            assert type(dic['value'][0]) is float
+
+    def test_col_change_cap(self):
+        col2 = collector.Collector("pir")
+        dic2 = col2.get_data()
+
+        mean_col = np.mean(np.asarray(self.dic['value']))
+        mean_col2 = np.mean(np.asarray(dic2['value']))
+
+        assert mean_col != mean_col2
+
 
 class TestProjector:
 
-    @classmethod
-    def setup_class(cls):
+    def setup_method(self):
         # Pas besoin d'avoir les données Ibat pour le test
-        cls.X = np.linspace(0, 287)
-        cls.Y = np.sin(cls.X)
-        cls.proj = projector.Projector(cls.X, cls.Y, "temperature")
+        self.X = np.linspace(0, 287)
+        self.Y = np.sin(self.X)
+        self.proj = projector.Projector(self.X, self.Y, "temperature")
 
     def test_title(self):
         self.proj.axis_title
@@ -78,6 +93,19 @@ class TestProjector:
     def test_return_type(self):
         img = self.proj._displayAnalyses()
         assert type(img) is flask.wrappers.Response
+
+    def test_proj_change_cap(self):
+        self.proj.captor = "pir"
+        self.proj.axis_title
+        self.proj.y_label
+        assert self.proj.axis.get_title(
+        ) == "Données des capteurs de présence" and self.proj.axis.get_ylabel() == "Présence"
+
+    def test_proj_wrong_cap(self):
+        self.proj.captor = "wrong_cap"
+        with pytest.raises(AttributeError):
+            self.proj.axis_title
+            self.proj.y_label
 
 
 """
