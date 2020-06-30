@@ -11,24 +11,24 @@ class Collector:
     LOGIN = 'bics'
     PASSWORD = 'LQ//Gpm8KM3nQex+gj9GqvW05jKp3yJ9YwEcYUWnzc0='
 
-    def __init__(self, captor):
-        self.captor = captor
+    def __init__(self, sensor):
+        self.sensor = sensor
 
-    """Nom de chaques capteurs sur Kibana
-        captor = "temperature"
-        captor = "humidity"
-        captor = "light"
-        captor = "pir"
-        captor = "sound"
+    """Name of each sensor in Kibana
+        sensor = "temperature"
+        sensor = "humidity"
+        sensor = "light"
+        sensor = "pir"
+        sensor = "sound"
     """
 
     def get_data(self):
         """ Q_IBAT_DEMO
-        Query to get the data of a captor in a daily frame
+        Query to get the data of a sensor in a daily frame
         Take the mean value of the data in a 5min interval on every nodes
         Do a mean value of every nodes
-
         """
+
         Q_IBAT_DEMO = {
             "size": 0,
             "query": {
@@ -54,7 +54,7 @@ class Collector:
                     },
                     "aggs": {
                         "1": {
-                            "avg": {"field": self.captor}
+                            "avg": {"field": self.sensor}
                         }
                     }
                 }
@@ -80,7 +80,7 @@ class Collector:
         # Search request
         result = es.search(index="ibat-*", body=Q_IBAT_DEMO, size=0)
 
-        # Isolating the captor's data in a dictionary
+        # Isolating the sensor's data in a dictionary
         temp = result['aggregations']['2']['buckets']
         data_dic = {'key': [], 'value': []}
         for dic in temp:

@@ -11,8 +11,8 @@ app = Flask(__name__)
 
 class Webapp:
     def __init__(self):
-        self.capteurs = "temperature"
-
+        self.sensors = "temperature"
+# Initialise with "temperature" in order to always display the data of temperature sensors when starting the website
 
 web = Webapp()
 
@@ -20,17 +20,17 @@ web = Webapp()
 # db = SQLAlchemy(app)
 
 
-""" BASE DE DONNÉES AVEC LA LISTE DES REGLES POUR CHAQUES CAPTEURS
+""" DATABASE WITH THE LIST OF RULES FOR EACH SENSORS
 class DB_R(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    captor = db.Column(db.String(20), nullable=False)
+    sensor = db.Column(db.String(20), nullable=False)
     rule = db.Column(db.Text, nullable=False)
     
     def __repr__(self):
         return 'Rule ' + str(self.id) 
 """
 
-""" BASE DE DONNÉES AVEC LA LISTE DES SOLUTIONS POUR CHAQUES ANOMALIES
+""" DATABASE WITH THE LIST OF SOLUTIONS FOR EACH ANOMALIES 
 class DB_S(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     issue = db.Column(db.String(20), nullable=False)
@@ -48,91 +48,91 @@ def index():
 
 @app.route('/dashboard/')
 def dashboard():
-    cap = web.capteurs
-    return render_template('dashboard.html', capteur=cap)
+    sen = web.sensors
+    return render_template('dashboard.html', sensor_button=sen)
 
 
-"""POUR AFFICHER LA TEMPERATURE"""
+""" TO DISPLAY TEMPERATURE """
 
 
 @app.route('/temperature/')
 def temperature():
-    web.capteurs = "temperature"
+    web.sensors = "temperature"
     return redirect("/dashboard/")
 
 
 @app.route("/temperature.png")
 def plot_temperature():
-    plot = analyser.analyse(web.capteurs)
+    plot = analyser.analyse(web.sensors)
     return plot
 
 
-""" POUR AFFICHER L'HUMIDITÉ """
+""" TO DISPLAY HUMIDITY """
 
 
 @app.route('/humidity/')
 def humidity():
-    web.capteurs = "humidity"
+    web.sensors = "humidity"
     return redirect("/dashboard/")
 
 
 @app.route("/humidity.png")
 def plot_humidity():
-    plot = analyser.analyse(web.capteurs)
+    plot = analyser.analyse(web.sensors)
     return plot
 
 
-""" POUR AFFICHER LA LUMINOSITÉ """
+""" TO DISPLAY LUMINOSITY """
 
 
 @app.route('/light/')
 def light():
-    web.capteurs = "light"
+    web.sensors = "light"
     return redirect("/dashboard/")
 
 
 @app.route("/light.png")
 def plot_light():
-    plot = analyser.analyse(web.capteurs)
+    plot = analyser.analyse(web.sensors)
     return plot
 
 
-""" POUR AFFICHER LES PRESENCES """
+""" TO DISPLAY PRESENCE """
 
 
 @app.route('/pir/')
 def pir():
-    web.capteurs = "pir"
+    web.sensors = "pir"
     return redirect("/dashboard/")
 
 
 @app.route("/pir.png")
 def plot_pir():
-    plot = analyser.analyse(web.capteurs)
+    plot = analyser.analyse(web.sensors)
     return plot
 
 
-""" POUR AFFICHER L'INTENSITÉ SONORE """
+""" TO DISPLAY SOUND INTENSITY """
 
 
 @app.route('/sound/')
 def sound():
-    web.capteurs = "sound"
+    web.sensors = "sound"
     return redirect("/dashboard/")
 
 
 @app.route("/sound.png")
 def plot_sound():
-    plot = analyser.analyse(web.capteurs)
+    plot = analyser.analyse(web.sensors)
     return plot
 
 
-""" PAGE DE TESTS """
+""" TEST PAGE """
 
 
 @app.route("/test/")
 def test():
-    return web.capteurs
+    return web.sensors
 
 
 if __name__ == "__main__":

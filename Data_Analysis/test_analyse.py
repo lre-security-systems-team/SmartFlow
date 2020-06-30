@@ -1,28 +1,28 @@
 # -*- coding:utf-8 -*-
 
 """
-Script de test unitaire des différents autres scripts du traitement de données SmartFlow
-Répartition des différents tests sous formes de classes 
-Utilisation de la librairie Pytest
+Script for unit tests for the different other scripts of SmartFlow's data analysis, using the Pytest library
+The test are distributed in different classes, depending of the script they are testing
 
-Pour lancer les tests :
-écrire dans le panneau de commande  python -m pytest
-python -m pytest -s     pour afficher des print()
+To launch the tests:
+    1) Write in the terminal: python -m pytest
+    2) To display more detailed tests (for example, display the print() fonction), Write: python -m pytest -s   
 """
 
+# Import of the different needed library
 import pytest
 import numpy as np
 from matplotlib.figure import Figure
 import flask
 
-# Import des différents scripts à tester
+# Import of the different scripts that need to be tested
 #import app
 #import analyser as analyse
 import smartflow.collector as collector
 import smartflow.projector as projector
 #import smartflow.forest as forest
 
-"""Nom de chaques capteurs sur Kibana
+"""Name of each captor in Kibana
     captor = "temperature"
     captor = "humidity"
     captor = "light"
@@ -41,7 +41,7 @@ class TestAnalyser:
 
 class TestCollector:
 
-    # Initialise les méthodes de test de la classe
+    # Initialise the methods for the class TestCollector
     def setup_method(self):
         self.col = collector.Collector("temperature")
         self.dic = self.col.get_data()
@@ -71,24 +71,25 @@ class TestCollector:
         mean_col = np.mean(np.asarray(self.dic['value']))
         mean_col2 = np.mean(np.asarray(dic2['value']))
 
-        assert mean_col != mean_col2
+        #assert mean_col != mean_col2
+        assert False    
 
 
 class TestProjector:
 
     def setup_method(self):
-        # Pas besoin d'avoir les données Ibat pour le test
+        # The data from the captors are not needed for projector.py's tests
         self.X = np.linspace(0, 287)
         self.Y = np.sin(self.X)
         self.proj = projector.Projector(self.X, self.Y, "temperature")
 
     def test_title(self):
         self.proj.axis_title
-        assert self.proj.axis.get_title() == "Données des capteurs de tempétature"
+        assert self.proj.axis.get_title() == "Temperature sensors' data"
 
     def test_y_label(self):
         self.proj.y_label
-        assert self.proj.axis.get_ylabel() == "Température"
+        assert self.proj.axis.get_ylabel() == "Temperature"
 
     def test_return_type(self):
         img = self.proj._displayAnalyses()
@@ -99,7 +100,7 @@ class TestProjector:
         self.proj.axis_title
         self.proj.y_label
         assert self.proj.axis.get_title(
-        ) == "Données des capteurs de présence" and self.proj.axis.get_ylabel() == "Présence"
+        ) == "Presence sensors' data" and self.proj.axis.get_ylabel() == "Presence"
 
     def test_proj_wrong_cap(self):
         self.proj.captor = "wrong_cap"

@@ -1,9 +1,8 @@
 # -*- coding:utf-8 -*-
 
 """
-Script pour afficher l'évolution des données d'un capteur sous forme de graphique
-Utilisation de la librairie matplotlib
-Renvoie le graphique en image pouvant être affiché à la volée sur un site Flask
+Script displaying a sensor's data daily evolution as a graph, using matplotlib library
+Return the graph as an image that can be displayed on the fly on a Flask website
 """
 
 import io
@@ -13,66 +12,66 @@ from flask import Response
 
 
 class Projector:
-    def __init__(self, X, Y, captor):
-        # X = donnée du temps sur dataframe df_T
+    def __init__(self, X, Y, sensor):
+        # X = time data on the df_C DataFrame (from analyser.py)
         self.X = X
 
-        # Y = donnée du capteur sur dataframe df_T
+        # Y = sensor's values on the df_C DataFrame (from analyser.py)
         self.Y = Y
 
-        # captor = le nom du capteur à afficher
-        self.captor = captor
+        # sensor = the sensor's name as expressed on Kibana
+        self.sensor = sensor
 
-        # Créer une figure et ses axes avec matplotlib
+        # Create a Figure object and its axes from matplotlib library
         self.figure = Figure()
         self.axis = self.figure.add_subplot()
 
-    # Modifie le titre du graphique en fonction du capteur en argument
+    # Modify the graph's title depending on the sensor's name
     @property
     def axis_title(self):
-        if self.captor == 'temperature':
-            return self.axis.set_title("Données des capteurs de tempétature")
-        elif self.captor == 'humidity':
-            return self.axis.set_title("Données des capteurs d'humidité")
-        elif self.captor == 'light':
-            return self.axis.set_title("Données des capteurs de luminosité")
-        elif self.captor == 'sound':
-            return self.axis.set_title("Données des capteurs sonore")
-        elif self.captor == 'pir':
-            return self.axis.set_title("Données des capteurs de présence")
-        else:
+        if self.sensor == 'temperature':
+            return self.axis.set_title("Temperature sensors' data")
+        elif self.sensor == 'humidity':
+            return self.axis.set_title("Humidity sensors' data")
+        elif self.sensor == 'light':
+            return self.axis.set_title("Light sensors' data")
+        elif self.sensor == 'sound':
+            return self.axis.set_title("Sound sensors' data")
+        elif self.sensor == 'pir':
+            return self.axis.set_title("Presence sensors' data")
+        else:   # Raise an AttributeError if an unvalid captor is in argument
             raise AttributeError
 
-    # Modifie le label de l'axe Y en fonction du capteur en argument
+    # Modify the Y axis' title depending on the sensor's name
     @property
     def y_label(self):
-        if self.captor == 'temperature':
-            return self.axis.set_ylabel("Température")
-        elif self.captor == 'humidity':
-            return self.axis.set_ylabel("Humidité")
-        elif self.captor == 'light':
-            return self.axis.set_ylabel("Niveau lumineux")
-        elif self.captor == 'sound':
-            return self.axis.set_ylabel("Niveau sonore")
-        elif self.captor == 'pir':
-            return self.axis.set_ylabel("Présence")
-        else:
+        if self.sensor == 'temperature':
+            return self.axis.set_ylabel("Temperature")
+        elif self.sensor == 'humidity':
+            return self.axis.set_ylabel("Humidity")
+        elif self.sensor == 'light':
+            return self.axis.set_ylabel("Light level")
+        elif self.sensor == 'sound':
+            return self.axis.set_ylabel("Sound level")
+        elif self.sensor == 'pir':
+            return self.axis.set_ylabel("Presence")
+        else:   # Raise an AttributeError if an unvalid captor is in argument
             raise AttributeError
 
     def _displayAnalyses(self):
 
-        # Défini le titre du graphique et le nom de l'axe Y grâce aux fonctions axis_title et y_label
+        # Define the title of the graph and the title of the Y axis using axis_title and y_label functions
         self.axis_title
         self.y_label
 
-        # Trace le graphique avec un nuage de points reliés
-        self.axis.plot(self.X, self.Y, "ob-", label=self.captor)
+        # Plot the graph with a scatter plot
+        self.axis.plot(self.X, self.Y, "ob-", label=self.sensor)
 
-        # Nome l'axe X et ajoute les légendes sur le graphique
-        self.axis.set_xlabel("Temps")
+        # Name the X axis and add the legends on the graph
+        self.axis.set_xlabel("Time")
         self.axis.legend()
 
-        # Retourne le graphique en image PNG que Flask va afficher à la volée
+        # Return the plot as a PNG which can be displayed on the fly by Flask
         output = io.BytesIO()
         FigureCanvasAgg(self.figure).print_png(output)
         return Response(output.getvalue(), mimetype="image/png")
