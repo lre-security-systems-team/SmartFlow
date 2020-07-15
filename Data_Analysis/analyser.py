@@ -1,25 +1,11 @@
 # -*- coding:utf-8 -*-
 
-import pandas as pd
-import smartflow.collector as collector
+import config as cfg
+"""import smartflow.collector as collector
 import smartflow.projector as projector
-#import smartflow.forest as forest
+import smartflow.forest as forest"""
 
-
-class Rules:  # Dictionary with every sensor and its associated rule(s)
-    list_of_rules = {
-        'Sensors': ['Temperature', 'Humidity', 'Luminosity', 'Presence', 'Sound'],
-        'Rules': [1, 2, 3, 4, 5]
-        }
-
-
-class Solutions:  # Dictionaries of every sensor's anomalies and their associated solutions 
-    solutions_temperature = {'Anomalies': [], 'Solutions': []}
-    solutions_humidity = {'Anomalies': [], 'Solutions': []}
-    solutions_luminosity = {'Anomalies': [], 'Solutions': []}
-    solutions_presence = {'Anomalies': [], 'Solutions': []}
-    solutions_sound = {'Anomalies': [], 'Solutions': []}
-
+import pandas as pd
 
 """Name of each sensor in Kibana
     sensor = "temperature"
@@ -28,9 +14,29 @@ class Solutions:  # Dictionaries of every sensor's anomalies and their associate
     sensor = "pir"
     sensor = "sound"
 """
+conf = cfg.Config()
+
+class Analyser():
+    def __init__(self):
+        self.mean_data = pd.DataFrame()
+        self.node_data = pd.DataFrame()
+        
+        self.sensors = conf.sensors
+        self.nodes = conf.nodes
+
+    def _verify_nodes(self):
+        pass
+
+    def _verify_rules(self):
+        pass
+
+    def _isolation_forest(self):
+        # call forest._iso_mean()
+        # call forest._iso_node()
+        pass
 
 
-def analyse(sensor):
+"""def analyse(sensor):
 
     # Instantiate an object of class Collector (on collector.py)
     # The chosen sensor is in argument to define the object
@@ -48,4 +54,4 @@ def analyse(sensor):
     proj_C = projector.Projector(X, Y, sensor)
     graph = proj_C._displayAnalyses()
 
-    return graph  # Return the graph to display it in the Flask website 
+    return graph  # Return the graph to display it in the Flask website """

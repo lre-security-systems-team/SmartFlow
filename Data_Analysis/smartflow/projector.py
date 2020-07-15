@@ -11,8 +11,9 @@ from matplotlib.figure import Figure
 from flask import Response
 
 
-class Projector:
+class Projector():
     def __init__(self, X, Y, sensor):
+
         # X = time data on the df_C DataFrame (from analyser.py)
         self.X = X
 
@@ -28,7 +29,7 @@ class Projector:
 
     # Modify the graph's title depending on the sensor's name
     @property
-    def axis_title(self):
+    def _axis_title(self):
         if self.sensor == 'temperature':
             return self.axis.set_title("Temperature sensors' data")
         elif self.sensor == 'humidity':
@@ -44,7 +45,7 @@ class Projector:
 
     # Modify the Y axis' title depending on the sensor's name
     @property
-    def y_label(self):
+    def _y_label(self):
         if self.sensor == 'temperature':
             return self.axis.set_ylabel("Temperature")
         elif self.sensor == 'humidity':

@@ -1,23 +1,26 @@
 # -*- coding:utf-8 -*-
 
-from flask import Flask, render_template, request, redirect
-#from flask_sqlalchemy import SQLAlchemy
-import io
-
 import analyser
+import config as cfg
+
+from flask import Flask, render_template, request, redirect
+from flask_sqlalchemy import SQLAlchemy
+import io
 
 app = Flask(__name__)
 
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///posts.db'
+db = SQLAlchemy(app)
 
-class Webapp:
+class Webapp(cfg.Config):
     def __init__(self):
+        super.__init__()
         self.sensors = "temperature"
 # Initialise with "temperature" in order to always display the data of temperature sensors when starting the website
 
 web = Webapp()
 
-# app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///posts.db'
-# db = SQLAlchemy(app)
+
 
 
 """ DATABASE WITH THE LIST OF RULES FOR EACH SENSORS
@@ -136,4 +139,5 @@ def test():
 
 
 if __name__ == "__main__":
+    #cfg.workflow()
     app.run(debug=True)
