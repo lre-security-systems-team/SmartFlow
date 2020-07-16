@@ -75,11 +75,12 @@ class Config:
         col = co.Collector(sensor, self.idServer)
 
         data = col._collect_from_datalake()
-        X = range(288) #data['Timestamps']
+        X = data['Timestamps']
         Y = data['Values']
 
         proj = pr.Projector(X, Y, sensor)
         picture = proj._displayAnalyses()
+        return picture
 
 if __name__ == "__main__":
     conf = Config()
