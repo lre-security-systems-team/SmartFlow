@@ -1,4 +1,5 @@
 import analyser as an
+import smartflow_lib.collector as collector
 
 """Name of each sensor in Kibana
         sensor = "temperature"

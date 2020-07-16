@@ -1,8 +1,8 @@
 # -*- coding:utf-8 -*-
 
 import config as cfg
-import smartflow-lib.collector as collector
-#import smartflow-lib.forest as forest
+import smartflow_lib.collector as co
+#import smartflow_lib.forest as forest
 
 import pandas as pd
 
@@ -23,7 +23,8 @@ class Analyser:
         
         self.sensor = sensor
         self.nodes = conf.nodes
-        self.co = 
+
+        self.col = co.Collector(self.sensor)
 
     def _verify_nodes(self):
         pass
