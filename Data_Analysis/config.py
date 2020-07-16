@@ -1,5 +1,6 @@
 import analyser as an
-import smartflow_lib.collector as collector
+import smartflow_lib.collector as co
+import smartflow_lib.projector as pr
 
 """Name of each sensor in Kibana
         sensor = "temperature"
@@ -57,25 +58,28 @@ class Config:
 
 
     # launching the workflow of data analysis
-    def workflow(self, active_sensor=Config.sensors[0]):
+    def workflow(self, active_sensor):
         """
         sensor = active_sensor
 
-        an = analyser.Analyser(sensor)
-        an._verify_nodes()
-        an._verify_rules()
-        an._isolation_forest()
-
-        co = collector.Collector(sensor)
-        data = co._collect_from_datalake()
-        X = data['timestamps']
-        Y = data['values']
-
-        pr = projector.Projector(X, Y, sensor)
-        picture = pr._displayAnalyses
+        an = analyser.Analyser(sensor, self.nodes)
+        an._start_analysis()
+            an.__verify_nodes()
+            an.__verify_rules()
+            an.__isolation_forest()
         """
         pass
+    
+    def display_chart(self, active_sensor):
+        sensor = active_sensor
+        col = co.Collector(sensor, self.idServer)
 
+        data = col._collect_from_datalake()
+        X = range(288) #data['Timestamps']
+        Y = data['Values']
+
+        proj = pr.Projector(X, Y, sensor)
+        picture = proj._displayAnalyses()
 
 if __name__ == "__main__":
     conf = Config()

@@ -1,6 +1,5 @@
 # -*- coding:utf-8 -*-
 
-import config as cfg
 import smartflow_lib.collector as co
 #import smartflow_lib.forest as forest
 
@@ -13,47 +12,36 @@ import pandas as pd
     sensor = "pir"
     sensor = "sound"
 """
-conf = cfg.Config()
-
 
 class Analyser:
-    def __init__(self, sensor=conf.sensors[0]):
-        self.mean_data = pd.DataFrame()
-        self.node_data = pd.DataFrame()
+    def __init__(self, sensor, nodes_list):
+        self.mean_data = pd.DataFrame({'Timestamps': [], 'Sensors\' data' : []})
+        self.node_data = pd.DataFrame({'Timestamps': [], self.nodes[0]: []})
         
         self.sensor = sensor
-        self.nodes = conf.nodes
+        self.nodes = nodes_list
 
         self.col = co.Collector(self.sensor)
 
-    def _verify_nodes(self):
+    def _start_analysis():
         pass
 
-    def _verify_rules(self):
-        pass
+    def __verify_nodes(self):
+        data_dic = self.col._collect_from_datalake(self.nodes[0])
+        self.node_data['Timestamps'] = data_dic['Timestamps']
+        self.node_data[self.nodes[0]] = data_dic['Values']
+        
+        for node in self.nodes[1:]:
+            data_dic = self.col._collect_from_datalake(node)
+            self.node_data[node] = data_dic['Values']
+        
 
-    def _isolation_forest(self):
+    def __verify_rules(self):
+        data_dic = self.col._collect_from_datalake()
+        self.mean_data['Timestamps'] = data_dic['Timestamps']
+        self.mean_data['Sensors\' data'] = data_dic['Values']
+
+    def __isolation_forest(self):
         # call forest._iso_mean()
         # call forest._iso_node()
         pass
-
-
-"""def analyse(sensor):
-
-    # Instantiate an object of class Collector (on collector.py)
-    # The chosen sensor is in argument to define the object
-    collect = collector.Collector(sensor)
-
-    # Recover the dictionary containing the sensor's data and convert it in Pandas' DataFrame
-    daily_data_dic = collect.get_data()
-    df_C = pd.DataFrame(daily_data_dic)
-
-    # Definition of the axes for the script projector.py
-    X = df_C.index
-    Y = df_C.value
-
-    # Call of projector.py to display the daily data evolution
-    proj_C = projector.Projector(X, Y, sensor)
-    graph = proj_C._displayAnalyses()
-
-    return graph  # Return the graph to display it in the Flask website """

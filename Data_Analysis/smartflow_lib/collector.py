@@ -2,7 +2,6 @@
 
 """ Extract iBat sensors data from Elasticsearch indices """
 
-import config as cfg
 from elasticsearch import Elasticsearch
 import urllib3
 
@@ -14,13 +13,12 @@ import urllib3
         sensor = "sound"
     """
 
-conf = cfg.Config()
 
 class Collector:
-    def __init__(self, sensor=conf.sensors[0]):
-        self.__server = conf.idServer['SERVER']
-        self.__login = conf.idServer['LOGIN']
-        self.__password = conf.idServer['PASSWORD']
+    def __init__(self, sensor, id_server={'SERVER': None, 'LOGIN': None, 'PASSWORD': None}):
+        self.__server = list(id_server.values())[0]
+        self.__login = list(id_server.values())[1]
+        self.__password = list(id_server.values())[2]
 
         self.sensor = sensor
 
@@ -30,7 +28,6 @@ class Collector:
     def _collect_from_datalake(self, conf_node=None):
         """
         sensor: argument to select which kind of sensor is in the query
-        By default, select the first sensor on the list in the Config class
 
         conf_node: bool to select if we make a query on a specific node of the system or on the mean value of the system
         if not specified at initialisation of the class, takes the value None and a query for the whole system is made
@@ -70,11 +67,12 @@ class Collector:
 
         # Isolating the sensor's data in a dictionary
         temp = self.__raw_data['aggregations']['sensor']['buckets']
-        self._data_dic = {'timestamps': [], 'values': []}
+        self._data_dic = {'Timestamps': [], 'Values': []}
 
         for dic in temp:
-            self._data_dic['timestamps'].append(dic['timestamps']['value_as_string'])
-            self._data_dic['values'].append(dic['data']['value'])
+            self._data_dic['Timestamps'].append(
+                dic['timestamps']['value_as_string'])
+            self._data_dic['Values'].append(dic['data']['value'])
 
         print("\n")
         return self._data_dic  # return the dictionary

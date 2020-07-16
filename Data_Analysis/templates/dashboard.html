@@ -26,7 +26,7 @@
         <br>
         <div class="btn-group-vertical" role="group" aria-label="Group of buttons">
             {% for sensor in sensor_button %}
-                <a type="button" class="btn btn-primary" href={{sensor}}>{{ sensor }} sensors</a>
+                <a type="button" class="btn btn-primary" href="/{{sensor}}/">{{ sensor }} sensors</a>
                 <br><br>
             {% endfor %}
         </div>

@@ -1,6 +1,5 @@
 # -*- coding:utf-8 -*-
 
-import analyser
 import config as cfg
 
 from flask import Flask, render_template, request, redirect
@@ -68,7 +67,7 @@ def sound():
 """ TO DISPLAY THE DATA """
 @app.route("/data.png")
 def plot_sensordata():
-    plot = analyser.analyse(web.active_sensor)
+    plot = conf.display_chart(web.active_sensor)
     return plot
 
 """ TEST PAGE - only for prototyping purpose"""
