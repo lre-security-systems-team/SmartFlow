@@ -1,9 +1,8 @@
 # -*- coding:utf-8 -*-
 
 import config as cfg
-"""import smartflow.collector as collector
-import smartflow.projector as projector
-import smartflow.forest as forest"""
+import smartflow-lib.collector as collector
+#import smartflow-lib.forest as forest
 
 import pandas as pd
 
@@ -16,13 +15,15 @@ import pandas as pd
 """
 conf = cfg.Config()
 
-class Analyser():
-    def __init__(self):
+
+class Analyser:
+    def __init__(self, sensor=conf.sensors[0]):
         self.mean_data = pd.DataFrame()
         self.node_data = pd.DataFrame()
         
-        self.sensors = conf.sensors
+        self.sensor = sensor
         self.nodes = conf.nodes
+        self.co = 
 
     def _verify_nodes(self):
         pass

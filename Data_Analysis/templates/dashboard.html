@@ -25,6 +25,24 @@
         <h1>Sensors</h1>
         <br>
         <div class="btn-group-vertical" role="group" aria-label="Group of buttons">
+            {% for sensor in sensor_button %}
+                <a type="button" class="btn btn-primary" href={{sensor}}>{{ sensor }} sensors</a>
+                <br><br>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+
+<div class="img_container">
+    <img src="/data.png" alt={{sensor_plot}} height="600">
+</div>
+
+
+{% endblock %}
+
+<!--
+        <div class="btn-group-vertical" role="group" aria-label="Group of buttons">
             <a type="button" class="btn btn-primary" href="/temperature/">Temperature sensors</a>
             <br><br>
             <a type="button" class="btn btn-primary" href="/humidity/">Humidity sensors</a>
@@ -36,32 +54,4 @@
             <a type="button" class="btn btn-primary" href="/pir/">Presence sensors</a>
             <br><br>
         </div>
-    </div>
-</div>
-
-
-{% if sensor_button == 'temperature' %}
-<div class="img_container">
-    <img src="/temperature.png" alt="Daily temperature" height="600">
-</div>
-{% elif sensor_button == 'humidity' %}
-<div class="img_container">
-    <img src="/humidity.png" alt="Daily humidity" height="600">
-</div>
-{% elif sensor_button == 'light' %}
-<div class="img_container">
-    <img src="/light.png" alt="Daily light level" height="600">
-</div>
-{% elif sensor_button == 'sound' %}
-<div class="img_container">
-    <img src="/sound.png" alt="Daily sound level" height="600">
-</div>
-{% elif sensor_button == 'pir' %}
-<div class="img_container">
-    <img src="/pir.png" alt="Daily presence detected" height="600">
-</div>
-{% endif %}
-
-
-
-{% endblock %}
+-->

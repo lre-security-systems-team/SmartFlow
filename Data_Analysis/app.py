@@ -5,44 +5,17 @@ import config as cfg
 
 from flask import Flask, render_template, request, redirect
 from flask_sqlalchemy import SQLAlchemy
-import io
 
 app = Flask(__name__)
+conf = cfg.Config()
 
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///posts.db'
-db = SQLAlchemy(app)
-
-class Webapp(cfg.Config):
+class Webapp:
     def __init__(self):
-        super.__init__()
-        self.sensors = "temperature"
-# Initialise with "temperature" in order to always display the data of temperature sensors when starting the website
-
+        self.sensor_list = conf.sensors
+        # Initialise with the first sensor of the list in order to always display the data of a sensor when starting the website
+        self.active_sensor = self.sensor_list[0]       
+        
 web = Webapp()
-
-
-
-
-""" DATABASE WITH THE LIST OF RULES FOR EACH SENSORS
-class DB_R(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    sensor = db.Column(db.String(20), nullable=False)
-    rule = db.Column(db.Text, nullable=False)
-    
-    def __repr__(self):
-        return 'Rule ' + str(self.id) 
-"""
-
-""" DATABASE WITH THE LIST OF SOLUTIONS FOR EACH ANOMALIES 
-class DB_S(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    issue = db.Column(db.String(20), nullable=False)
-    solution = db.Column(db.Text, nullable=False)
-    
-    def __repr__(self):
-        return 'Solution ' + str(self.id) 
-"""
-
 
 @app.route('/')
 def index():
@@ -51,93 +24,58 @@ def index():
 
 @app.route('/dashboard/')
 def dashboard():
-    sen = web.sensors
-    return render_template('dashboard.html', sensor_button=sen)
+    sensor_to_display = web.active_sensor
+    sen_list = web.sensor_list
+    
+    return render_template('dashboard.html', sensor_plot=sensor_to_display, sensor_button=sen_list)
 
 
-""" TO DISPLAY TEMPERATURE """
-
-
+""" TO SELECT TEMPERATURE """
 @app.route('/temperature/')
 def temperature():
-    web.sensors = "temperature"
+    web.active_sensor = web.sensor_list[0]
     return redirect("/dashboard/")
 
 
-@app.route("/temperature.png")
-def plot_temperature():
-    plot = analyser.analyse(web.sensors)
-    return plot
-
-
-""" TO DISPLAY HUMIDITY """
-
-
+""" TO SELECT HUMIDITY """
 @app.route('/humidity/')
 def humidity():
-    web.sensors = "humidity"
+    web.active_sensor = web.sensor_list[1]
     return redirect("/dashboard/")
 
 
-@app.route("/humidity.png")
-def plot_humidity():
-    plot = analyser.analyse(web.sensors)
-    return plot
-
-
-""" TO DISPLAY LUMINOSITY """
-
-
+""" TO SELECT LUMINOSITY """
 @app.route('/light/')
 def light():
-    web.sensors = "light"
+    web.active_sensor = web.sensor_list[2]
     return redirect("/dashboard/")
 
 
-@app.route("/light.png")
-def plot_light():
-    plot = analyser.analyse(web.sensors)
-    return plot
-
-
-""" TO DISPLAY PRESENCE """
-
-
+""" TO SELECT PRESENCE """
 @app.route('/pir/')
 def pir():
-    web.sensors = "pir"
+    web.active_sensor = web.sensor_list[3]
     return redirect("/dashboard/")
 
 
-@app.route("/pir.png")
-def plot_pir():
-    plot = analyser.analyse(web.sensors)
-    return plot
-
-
-""" TO DISPLAY SOUND INTENSITY """
-
-
+""" TO SELECT SOUND INTENSITY """
 @app.route('/sound/')
 def sound():
-    web.sensors = "sound"
+    web.active_sensor = web.sensor_list[4]
     return redirect("/dashboard/")
 
 
-@app.route("/sound.png")
-def plot_sound():
-    plot = analyser.analyse(web.sensors)
+""" TO DISPLAY THE DATA """
+@app.route("/data.png")
+def plot_sensordata():
+    plot = analyser.analyse(web.active_sensor)
     return plot
 
-
-""" TEST PAGE """
-
-
+""" TEST PAGE - only for prototyping purpose"""
 @app.route("/test/")
 def test():
-    return web.sensors
+    return web.active_sensor
 
 
 if __name__ == "__main__":
-    #cfg.workflow()
     app.run(debug=True)

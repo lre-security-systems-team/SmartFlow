@@ -16,25 +16,36 @@ import urllib3
 
 conf = cfg.Config()
 
-
-class Collector():
-
-    def __init__(self, conf_node=None):
+class Collector:
+    def __init__(self, sensor=conf.sensors[0]):
         self.__server = conf.idServer['SERVER']
         self.__login = conf.idServer['LOGIN']
         self.__password = conf.idServer['PASSWORD']
-        # bool to select if we make a query on a specific node of the system or on the mean value of the system
-        self.__node = conf_node if conf_node is not None else None
 
-    def _collect_from_datalake(self):
-        # verify if a file has been already created today
-        # call __get_meandata()
-        # if no file today: call __save_data()
-        # call __get_nodedata()
-        # if no file today: call __save_data()
+        self.sensor = sensor
 
-        if self.__node != None:
-            query = self.__get_nodedata
+        self.__raw_data = {}
+        self._data_dic = {}
+
+    def _collect_from_datalake(self, conf_node=None):
+        """
+        sensor: argument to select which kind of sensor is in the query
+        By default, select the first sensor on the list in the Config class
+
+        conf_node: bool to select if we make a query on a specific node of the system or on the mean value of the system
+        if not specified at initialisation of the class, takes the value None and a query for the whole system is made
+        Else, if a node is specified, it will make a query for the node
+
+        verify if a file has been already created today
+        if no files created today, call export.py (using os.system(python path/to/export.py))
+        if a node is specified:
+            call __get_nodedata()
+        else:
+            call __get_meandata()
+        """
+
+        if conf_node != None:
+            query = self.__get_nodedata(conf_node)
         else:
             query = self.__get_meandata
 
@@ -55,18 +66,18 @@ class Collector():
             print("Error:", ex)
 
         # Search request
-        raw_data = es.search(index="ibat-*", body=query, size=0)
+        self.__raw_data = es.search(index="ibat-*", body=query, size=0)
 
         # Isolating the sensor's data in a dictionary
-        temp = raw_data['aggregations']['sensor']['buckets']
-        data_dic = {'timestamps': [], 'values': []}
+        temp = self.__raw_data['aggregations']['sensor']['buckets']
+        self._data_dic = {'timestamps': [], 'values': []}
 
         for dic in temp:
-            data_dic['timestamps'].append(dic['timestamps']['value_as_string'])
-            data_dic['values'].append(dic['data']['value'])
+            self._data_dic['timestamps'].append(dic['timestamps']['value_as_string'])
+            self._data_dic['values'].append(dic['data']['value'])
 
         print("\n")
-        return data_dic  # return the dictionary
+        return self._data_dic  # return the dictionary
 
     @property
     def __get_meandata(self):
@@ -103,7 +114,7 @@ class Collector():
                             "avg": {"field": "@timestamp"}
                         },
                         "data": {
-                            "avg": {"field": "temperature"}
+                            "avg": {"field": self.sensor}
                         }
                     }
                 }
@@ -112,7 +123,7 @@ class Collector():
         return query_mean
 
     @property
-    def __get_nodedata(self):
+    def __get_nodedata(self, conf_node):
         """query_node
         Query to get the data of a sensor in a daily frame
         Take the mean value of the data in a 5min interval on a specific node
@@ -134,7 +145,7 @@ class Collector():
                         {
                             "query_string": {
                                 "analyze_wildcard": True,
-                                "query": self.__node
+                                "query": conf_node
                             }
                         }]
                 }
@@ -152,7 +163,7 @@ class Collector():
                             "avg": {"field": "@timestamp"}
                         },
                         "data": {
-                            "avg": {"field": "temperature"}
+                            "avg": {"field": self.sensor}
                         }
                     }
                 }
@@ -160,8 +171,6 @@ class Collector():
         }
         return query_node
 
-    def __save_data(self):
-        pass
 
 if __name__ == '__main__':
     col = Collector()

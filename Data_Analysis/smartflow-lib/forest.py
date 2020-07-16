@@ -7,12 +7,15 @@ import numpy as np
 from sklearn.ensemble import IsolationForest
 
 
-class Forest():
+class Forest:
     def __init__(self):
-        self.training_data = pd.DataFrame()
+        self.__training_data = pd.DataFrame()
 
-    def _iso_mean():
+    def _start_isolation(self):
         pass
 
-    def _iso_node():
+    def __iso_mean(self):
+        pass
+
+    def __iso_node(self):
         pass
