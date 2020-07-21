@@ -4,6 +4,7 @@
 
 from elasticsearch import Elasticsearch
 import urllib3
+import pandas as pd
 
 """Name of each sensor in Kibana
         sensor = "temperature"
@@ -15,21 +16,21 @@ import urllib3
 
 
 class Collector:
-    def __init__(self, sensor, id_server={'SERVER': None, 'LOGIN': None, 'PASSWORD': None}):
-        self.__server = list(id_server.values())[0]
-        self.__login = list(id_server.values())[1]
-        self.__password = list(id_server.values())[2]
+    def __init__(self, sensor, id_server=pd.Series({'SERVER': None, 'LOGIN': None, 'PASSWORD': None})):
+        self.__server = id_server['SERVER']
+        self.__login = id_server['LOGIN']
+        self.__password = id_server['PASSWORD']
 
         self.sensor = sensor
 
         self.__raw_data = {}
         self._data_dic = {}
 
-    def _collect_from_datalake(self, conf_node=None):
+    def _collect_from_datalake(self, config_node=None):
         """
         sensor: argument to select which kind of sensor is in the query
 
-        conf_node: bool to select if we make a query on a specific node of the system or on the mean value of the system
+        config_node: bool to select if we make a query on a specific node of the system or on the mean value of the system
         if not specified at initialisation of the class, takes the value None and a query for the whole system is made
         Else, if a node is specified, it will make a query for the node
 
@@ -41,8 +42,8 @@ class Collector:
             call __get_meandata()
         """
 
-        if conf_node != None:
-            query = self.__get_nodedata(conf_node)
+        if config_node != None:
+            query = self.__get_nodedata(config_node)
         else:
             query = self.__get_meandata
 
@@ -71,7 +72,7 @@ class Collector:
 
         for dic in temp:
             self._data_dic['Timestamps'].append(
-                dic['timestamps']['value_as_string'])
+                dic['timestamps'].get('value_as_string'))
             self._data_dic['Values'].append(dic['data']['value'])
 
         print("\n")
@@ -121,7 +122,7 @@ class Collector:
         return query_mean
 
     @property
-    def __get_nodedata(self, conf_node):
+    def __get_nodedata(self, config_node):
         """query_node
         Query to get the data of a sensor in a daily frame
         Take the mean value of the data in a 5min interval on a specific node
@@ -143,7 +144,7 @@ class Collector:
                         {
                             "query_string": {
                                 "analyze_wildcard": True,
-                                "query": conf_node
+                                "query": config_node
                             }
                         }]
                 }

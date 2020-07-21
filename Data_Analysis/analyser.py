@@ -1,7 +1,8 @@
 # -*- coding:utf-8 -*-
 
 import smartflow_lib.collector as co
-#import smartflow_lib.forest as forest
+import smartflow_lib.projector as pr
+import smartflow_lib.forest as fo
 
 import pandas as pd
 
@@ -14,20 +15,35 @@ import pandas as pd
 """
 
 class Analyser:
-    def __init__(self, sensor, nodes_list):
+    def __init__(self, sensor, config_nodes, workflow_collector, workflow_forest):
+        self.sensor = sensor
+        self.nodes = config_nodes
+
         self.mean_data = pd.DataFrame({'Timestamps': [], 'Sensors\' data' : []})
         self.node_data = pd.DataFrame({'Timestamps': [], self.nodes[0]: []})
-        
-        self.sensor = sensor
-        self.nodes = nodes_list
 
-        self.col = co.Collector(self.sensor)
+        self.col = workflow_collector
+        self.iso = workflow_forest
 
-    def _start_analysis():
+    def _start_analysis(self):
         pass
 
-    def __verify_nodes(self):
-        data_dic = self.col._collect_from_datalake(self.nodes[0])
+    def _display_chart(self, active_sensor):
+        sensor = active_sensor
+        data = pd.DataFrame(self.col._collect_from_datalake())
+
+        X = data['Timestamps']
+        Y = data['Values']
+
+        proj = pr.Projector(X, Y, sensor)
+        picture = proj._displayAnalyses()
+
+        return picture
+
+    def __verify_nodes(self, nodes_list):
+        nodes = nodes_list
+
+        data_dic = self.col._collect_from_datalake(nodes[0])
         self.node_data['Timestamps'] = data_dic['Timestamps']
         self.node_data[self.nodes[0]] = data_dic['Values']
         

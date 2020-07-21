@@ -12,7 +12,7 @@ class Webapp:
     def __init__(self):
         self.sensor_list = conf.sensors
         # Initialise with the first sensor of the list in order to always display the data of a sensor when starting the website
-        self.active_sensor = self.sensor_list[0]       
+        self.active_sensor = self.sensor_list[0]
         
 web = Webapp()
 
@@ -23,10 +23,14 @@ def index():
 
 @app.route('/dashboard/')
 def dashboard():
-    sensor_to_display = web.active_sensor
-    sen_list = web.sensor_list
+    conf.workflow = web.active_sensor
+
+    todo_list = conf.workflow
     
-    return render_template('dashboard.html', sensor_plot=sensor_to_display, sensor_button=sen_list)
+    for action in todo_list[1:]:
+        action
+
+    return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list)
 
 
 """ TO SELECT TEMPERATURE """
@@ -67,7 +71,7 @@ def sound():
 """ TO DISPLAY THE DATA """
 @app.route("/data.png")
 def plot_sensordata():
-    plot = conf.display_chart(web.active_sensor)
+    plot = conf.workflow[0]
     return plot
 
 """ TEST PAGE - only for prototyping purpose"""

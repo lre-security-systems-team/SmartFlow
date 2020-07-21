@@ -1,6 +1,8 @@
 import analyser as an
 import smartflow_lib.collector as co
-import smartflow_lib.projector as pr
+import smartflow_lib.forest as fo
+
+import pandas as pd
 
 """Name of each sensor in Kibana
         sensor = "temperature"
@@ -28,12 +30,19 @@ class Config:
         self._nodes = [
             "node: \"zigduino\\-{}\"".format(i) for i in range(1, 70)
             ]
-        self._idServer = {
-            "SERVER": 'bics-es.u-strasbg.fr',
-            "LOGIN": 'bics',
-            "PASSWORD": 'LQ//Gpm8KM3nQex+gj9GqvW05jKp3yJ9YwEcYUWnzc0='
-        }
         # dictionary with the server adress, login and password - /!\ HARD-CODED FOR PROTOTYPING PURPOSE /!\
+        self._idServer = pd.Series(
+            index=['SERVER', 'LOGIN', 'PASSWORD'],
+            name='ID',
+            data=[
+                'bics-es.u-strasbg.fr',
+                'bics',
+                'LQ//Gpm8KM3nQex+gj9GqvW05jKp3yJ9YwEcYUWnzc0='
+                ]
+            )
+        #
+        self._workflow = []
+
 
     # Getters for Config's variables
     @property
@@ -56,31 +65,29 @@ class Config:
     def idServer(self):
         return self._idServer
 
+    @property
+    def workflow(self):
+        return self._workflow
 
-    # launching the workflow of data analysis
+    @workflow.setter
     def workflow(self, active_sensor):
         """
-        sensor = active_sensor
-
-        an = analyser.Analyser(sensor, self.nodes)
-        an._start_analysis()
-            an.__verify_nodes()
-            an.__verify_rules()
-            an.__isolation_forest()
+        ana._start_analysis()
+            ana.__display_chart()                   needs collector.py
+            ana.__verify_nodes(nodes)               needs collector.py
+            ana.__verify_rules()                    needs collector.py
+            ana.__isolation_forest()                needs forest.py
         """
-        pass
-    
-    def display_chart(self, active_sensor):
         sensor = active_sensor
+
         col = co.Collector(sensor, self.idServer)
+        iso_fo = fo.Forest()
+        ana = an.Analyser(sensor, self.nodes, col, iso_fo)
 
-        data = col._collect_from_datalake()
-        X = data['Timestamps']
-        Y = data['Values']
-
-        proj = pr.Projector(X, Y, sensor)
-        picture = proj._displayAnalyses()
-        return picture
+        self._workflow = [
+            ana._display_chart(ana.sensor),
+            ana._start_analysis()
+            ]
 
 if __name__ == "__main__":
     conf = Config()

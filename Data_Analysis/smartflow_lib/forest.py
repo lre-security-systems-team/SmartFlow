@@ -12,10 +12,14 @@ class Forest:
         self.__training_data = pd.DataFrame()
 
     def _start_isolation(self):
+        """
+        call __iso_mean()
+        call __iso_nodes()
+        """
         pass
 
     def __iso_mean(self):
         pass
 
-    def __iso_node(self):
+    def __iso_nodes(self):
         pass
