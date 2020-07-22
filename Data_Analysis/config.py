@@ -12,6 +12,7 @@ import pandas as pd
         sensor = "sound"
 """
 
+
 class Config:
     def __init__(self):
         # dictionary of rules for each sensor (maybe make one dict per sensor?)
@@ -20,16 +21,16 @@ class Config:
         self._solutions = {}
         # list of the sensors to be imported from data server
         self._sensors = [
-            "temperature", 
-            "humidity", 
-            "light", 
-            "pir", 
+            "temperature",
+            "humidity",
+            "light",
+            "pir",
             "sound"
-            ]
+        ]
         # list of the nodes to be imported from data server
         self._nodes = [
             "node: \"zigduino\\-{}\"".format(i) for i in range(1, 70)
-            ]
+        ]
         # dictionary with the server adress, login and password - /!\ HARD-CODED FOR PROTOTYPING PURPOSE /!\
         self._idServer = pd.Series(
             index=['SERVER', 'LOGIN', 'PASSWORD'],
@@ -38,13 +39,13 @@ class Config:
                 'bics-es.u-strasbg.fr',
                 'bics',
                 'LQ//Gpm8KM3nQex+gj9GqvW05jKp3yJ9YwEcYUWnzc0='
-                ]
-            )
+            ]
+        )
         #
         self._workflow = []
 
-
     # Getters for Config's variables
+
     @property
     def sensors(self):
         return self._sensors
@@ -87,7 +88,8 @@ class Config:
         self._workflow = [
             ana._display_chart(ana.sensor),
             ana._start_analysis()
-            ]
+        ]
+
 
 if __name__ == "__main__":
     conf = Config()

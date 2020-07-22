@@ -8,13 +8,16 @@ from flask_sqlalchemy import SQLAlchemy
 app = Flask(__name__)
 conf = cfg.Config()
 
+
 class Webapp:
     def __init__(self):
         self.sensor_list = conf.sensors
         # Initialise with the first sensor of the list in order to always display the data of a sensor when starting the website
         self.active_sensor = self.sensor_list[0]
-        
+
+
 web = Webapp()
+
 
 @app.route('/')
 def index():
@@ -24,16 +27,17 @@ def index():
 @app.route('/dashboard/')
 def dashboard():
     conf.workflow = web.active_sensor
-
     todo_list = conf.workflow
-    
-    for action in todo_list[1:]:
-        action
+
+    """for action in todo_list[1:]:
+        action"""
 
     return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list)
 
 
 """ TO SELECT TEMPERATURE """
+
+
 @app.route('/temperature/')
 def temperature():
     web.active_sensor = web.sensor_list[0]
@@ -41,6 +45,8 @@ def temperature():
 
 
 """ TO SELECT HUMIDITY """
+
+
 @app.route('/humidity/')
 def humidity():
     web.active_sensor = web.sensor_list[1]
@@ -48,6 +54,8 @@ def humidity():
 
 
 """ TO SELECT LUMINOSITY """
+
+
 @app.route('/light/')
 def light():
     web.active_sensor = web.sensor_list[2]
@@ -55,6 +63,8 @@ def light():
 
 
 """ TO SELECT PRESENCE """
+
+
 @app.route('/pir/')
 def pir():
     web.active_sensor = web.sensor_list[3]
@@ -62,6 +72,8 @@ def pir():
 
 
 """ TO SELECT SOUND INTENSITY """
+
+
 @app.route('/sound/')
 def sound():
     web.active_sensor = web.sensor_list[4]
@@ -69,12 +81,17 @@ def sound():
 
 
 """ TO DISPLAY THE DATA """
+
+
 @app.route("/data.png")
 def plot_sensordata():
     plot = conf.workflow[0]
     return plot
 
+
 """ TEST PAGE - only for prototyping purpose"""
+
+
 @app.route("/test/")
 def test():
     return web.active_sensor

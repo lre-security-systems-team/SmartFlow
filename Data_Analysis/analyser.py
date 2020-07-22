@@ -14,12 +14,13 @@ import pandas as pd
     sensor = "sound"
 """
 
+
 class Analyser:
     def __init__(self, sensor, config_nodes, workflow_collector, workflow_forest):
         self.sensor = sensor
         self.nodes = config_nodes
 
-        self.mean_data = pd.DataFrame({'Timestamps': [], 'Sensors\' data' : []})
+        self.mean_data = pd.DataFrame({'Timestamps': [], 'Sensors\' data': []})
         self.node_data = pd.DataFrame({'Timestamps': [], self.nodes[0]: []})
 
         self.col = workflow_collector
@@ -46,11 +47,10 @@ class Analyser:
         data_dic = self.col._collect_from_datalake(nodes[0])
         self.node_data['Timestamps'] = data_dic['Timestamps']
         self.node_data[self.nodes[0]] = data_dic['Values']
-        
+
         for node in self.nodes[1:]:
             data_dic = self.col._collect_from_datalake(node)
             self.node_data[node] = data_dic['Values']
-        
 
     def __verify_rules(self):
         data_dic = self.col._collect_from_datalake()
