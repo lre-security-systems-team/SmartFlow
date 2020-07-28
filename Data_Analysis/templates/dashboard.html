@@ -5,8 +5,8 @@
 <style>
     .img_container {
         position: relative;
-        bottom: 550px;
-        left: 500px;
+        bottom: 575px;
+        left: 400px;
     }
 </style>
 {% endblock %}
@@ -22,46 +22,36 @@
 
 <div class="container-fluid">
     <div class="col-md-3 col-lg-3 d-md-block bg-light sidebar collapse">
-        <h1>Capteurs</h1>
+        <h1>Sensors</h1>
         <br>
         <div class="btn-group-vertical" role="group" aria-label="Group of buttons">
-            <a type="button" class="btn btn-primary" href="/temperature/">Capteur Température</a>
+            {% for sensor in sensor_button %}
+            <a type="button" class="btn btn-primary" href="/{{sensor}}/">{{ sensor }} sensors</a>
             <br><br>
-            <a type="button" class="btn btn-primary" href="/humidity/">Capteur Humidité</a>
-            <br><br>
-            <a type="button" class="btn btn-primary" href="/light/">Capteur Luminosité</a>
-            <br><br>
-            <a type="button" class="btn btn-primary" href="/sound/">Capteur Sonore</a>
-            <br><br>
-            <a type="button" class="btn btn-primary" href="/pir/">Capteur Présence</a>
-            <br><br>
+            {% endfor %}
         </div>
     </div>
 </div>
 
 
-{% if capteur == 'temperature' %}
 <div class="img_container">
-    <img src="/temperature.png" alt="Daily temperature" height="600">
+    <img src="/data.png" alt={{sensor_plot}} height="700">
 </div>
-{% elif capteur == 'humidity' %}
-<div class="img_container">
-    <img src="/humidity.png" alt="Daily humidity" height="600">
-</div>
-{% elif capteur == 'light' %}
-<div class="img_container">
-    <img src="/light.png" alt="Daily light level" height="600">
-</div>
-{% elif capteur == 'sound' %}
-<div class="img_container">
-    <img src="/sound.png" alt="Daily sound level" height="600">
-</div>
-{% elif capteur == 'pir' %}
-<div class="img_container">
-    <img src="/pir.png" alt="Daily presence detected" height="600">
-</div>
-{% endif %}
-
 
 
 {% endblock %}
+
+<!--
+        <div class="btn-group-vertical" role="group" aria-label="Group of buttons">
+            <a type="button" class="btn btn-primary" href="/temperature/">Temperature sensors</a>
+            <br><br>
+            <a type="button" class="btn btn-primary" href="/humidity/">Humidity sensors</a>
+            <br><br>
+            <a type="button" class="btn btn-primary" href="/light/">Light sensors</a>
+            <br><br>
+            <a type="button" class="btn btn-primary" href="/sound/">Sound sensors</a>
+            <br><br>
+            <a type="button" class="btn btn-primary" href="/pir/">Presence sensors</a>
+            <br><br>
+        </div>
+-->

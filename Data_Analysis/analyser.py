@@ -1,50 +1,63 @@
 # -*- coding:utf-8 -*-
 
+import smartflow_lib.collector as co
+import smartflow_lib.projector as pr
+import smartflow_lib.forest as fo
+
 import pandas as pd
-import smartflow.collector as collector
-import smartflow.projector as projector
-#import smartflow.forest as forest
 
-
-class Rules:    #Dictionnaire de chaque capteurs avec ses règles associées 
-    list_of_rules = list_of_rules = {'Capteurs': ['Température','Humidité','Luminosité','Présence','Sonore'], 'Règles' : [1,2,3,4,5]}
-
-
-class Solutions:    #Dictionnaires de chaques anomalies pour un capteur avec les solutions associées
-    solutions_temperature = {'Anomalies': [], 'Solutions': []}
-    solutions_humidite = {'Anomalies': [], 'Solutions': []}
-    solutions_luminosite = {'Anomalies': [], 'Solutions': []}
-    solutions_presence = {'Anomalies': [], 'Solutions': []}
-    solutions_sonore = {'Anomalies': [], 'Solutions': []}
-
-
-"""Nom de chaques capteurs sur Kibana
-    captor = "temperature"
-    captor = "humidity"
-    captor = "light"
-    captor = "pir"
-    captor = "sound"
+"""Name of each sensor in Kibana
+    sensor = "temperature"
+    sensor = "humidity"
+    sensor = "light"
+    sensor = "pir"
+    sensor = "sound"
 """
 
-def analyse(captor):
 
-    #Instancie un objet de la classe Collector (sur le script collector.py)
-    collect_temperature = collector.Collector(captor)   #Le capteur choisi est en argument pour définir l'objet
+class Analyser:
+    def __init__(self, sensor, config_nodes, workflow_collector, workflow_forest):
+        self.sensor = sensor
+        self.nodes = config_nodes
 
-    #Récupère le dictionnaire contenant les données du capteur et le transforme en DataFrame pandas
-    daily_data_dic = collect_temperature.get_data()
-    df_T = pd.DataFrame(daily_data_dic)
+        self.mean_data = pd.DataFrame({'Timestamps': [], 'Sensors\' data': []})
+        self.node_data = pd.DataFrame({'Timestamps': [], self.nodes[0]: []})
 
-    #Définitions des axes pour le script projector.py
-    X = df_T.index
-    Y = df_T.value   
+        self.col = workflow_collector
+        self.iso = workflow_forest
 
-    #Appel du script projector.py pour afficher l'évolution des données
-    proj_T = projector.Projector(X, Y, captor)
-    graph = proj_T._displayAnalyses()
+    def _start_analysis(self):
+        pass
 
-    return graph    #retourne le graphique pour l'afficher sur le site Flask
+    def _display_chart(self, active_sensor):
+        sensor = active_sensor
+        data = pd.DataFrame(self.col._collect_from_datalake())
 
+        X = data['Timestamps']
+        Y = data['Values']
 
-if __name__ == "__main__":
-    analyse()
+        proj = pr.Projector(X, Y, sensor)
+        picture = proj._displayAnalyses()
+
+        return picture
+
+    def __verify_nodes(self, nodes_list):
+        nodes = nodes_list
+
+        data_dic = self.col._collect_from_datalake(nodes[0])
+        self.node_data['Timestamps'] = data_dic['Timestamps']
+        self.node_data[self.nodes[0]] = data_dic['Values']
+
+        for node in self.nodes[1:]:
+            data_dic = self.col._collect_from_datalake(node)
+            self.node_data[node] = data_dic['Values']
+
+    def __verify_rules(self):
+        data_dic = self.col._collect_from_datalake()
+        self.mean_data['Timestamps'] = data_dic['Timestamps']
+        self.mean_data['Sensors\' data'] = data_dic['Values']
+
+    def __isolation_forest(self):
+        # call forest._iso_mean()
+        # call forest._iso_node()
+        pass
