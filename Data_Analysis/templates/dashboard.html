@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block head %}
+<title>Dashboard</title>
+<style>
+    .img_container {
+        position: relative;
+        bottom: 575px;
+        left: 400px;
+    }
+</style>
+{% endblock %}
+
+
+{% block body %}
+<br>
+<div>
+    <h1 style="display:inline">SmartFlow Dashboard</h1>
+    <a style="display:inline" class="btn btn-success float-right" href="/">Go back</a>
+</div>
+<br><br><br><br>
+
+<div class="container-fluid">
+    <div class="col-md-3 col-lg-3 d-md-block bg-light sidebar collapse">
+        <h1>Sensors</h1>
+        <br>
+        <div class="btn-group-vertical" role="group" aria-label="Group of buttons">
+            {% for sensor in sensor_button %}
+            <a type="button" class="btn btn-primary" href="/{{sensor}}/">{{ sensor }} sensors</a>
+            <br><br>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+
+<div class="img_container">
+    <img src="/data.png" alt={{sensor_plot}} height="700">
+</div>
+
+
+{% endblock %}
+
+<!--
+        <div class="btn-group-vertical" role="group" aria-label="Group of buttons">
+            <a type="button" class="btn btn-primary" href="/temperature/">Temperature sensors</a>
+            <br><br>
+            <a type="button" class="btn btn-primary" href="/humidity/">Humidity sensors</a>
+            <br><br>
+            <a type="button" class="btn btn-primary" href="/light/">Light sensors</a>
+            <br><br>
+            <a type="button" class="btn btn-primary" href="/sound/">Sound sensors</a>
+            <br><br>
+            <a type="button" class="btn btn-primary" href="/pir/">Presence sensors</a>
+            <br><br>
+        </div>
+-->
