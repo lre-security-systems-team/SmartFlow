@@ -141,17 +141,17 @@ class Harvest:
             list_dir = [folder for folder in listdir(path_to_data_check) if not path.isfile(path.join(path_to_data_check, folder))]
             try:
                 last_fetch_date = list_dir[-1]
+                
+                # Turning the str type date into datetime format
+                # Useful for iteration later 
+                year = int(last_fetch_date[:4])
+                month = int(last_fetch_date[5:7])
+                day = int(last_fetch_date[8:])
+                self.last_day = date(year=year, month=month, day=day)
             except IndexError:
                 pass
         except FileNotFoundError:
             pass
-
-        # Turning the str type date into datetime format
-        # Useful for iteration later 
-        year = int(last_fetch_date[:4])
-        month = int(last_fetch_date[5:7])
-        day = int(last_fetch_date[8:])
-        self.last_day = date(year=year, month=month, day=day)
 
         # Verify if the last connection was yesterday or not
         if self.last_day == self.yesterday:
