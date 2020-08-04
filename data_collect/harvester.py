@@ -49,8 +49,8 @@ class Harvest:
 
     # ------- SETTERS FOR TIME-RELATED VARIABLES -------
     @last_day.setter
-    def last_day(self, date):
-        self.__last_day = date
+    def last_day(self, last_date):
+        self.__last_day = last_date
 
     # ------- METHODS TO RETRIEVE DATA FROM THE SERVER AND SAVE THEM IN .JSON -------
     def fetch(self):
@@ -64,7 +64,7 @@ class Harvest:
 
         day_bool = self.__day_check()
         if not day_bool:
-            # Disable warning for self-signed certificats
+            # Disable warning for self-signed certificates
             urllib3.disable_warnings()
 
             # Connect to Elasticsearch cluster
@@ -138,7 +138,8 @@ class Harvest:
         path_to_data_check = path.join(PATH_TO_DATA_MEAN, self.__sensors[0])
 
         try:
-            list_dir = [folder for folder in listdir(path_to_data_check) if not path.isfile(path.join(path_to_data_check, folder))]
+            list_dir = [folder for folder in listdir(path_to_data_check) if
+                        not path.isfile(path.join(path_to_data_check, folder))]
             try:
                 last_fetch_date = list_dir[-1]
             except IndexError:
@@ -172,19 +173,19 @@ class Harvest:
         while date_iterator != self.today:
             date_iterator += timedelta(days=1)
             date_list.append(str(date_iterator))
-        
+
         dic = {"gte": [], 'lte': []}
 
-        for i in range(len(date_list)-1):
+        for i in range(len(date_list) - 1):
             gte = date_list[i]
-            lte = date_list[i+1]
+            lte = date_list[i + 1]
 
             dic['gte'].append(gte)
             dic['lte'].append(lte)
 
         date_matrix = DataFrame(dic)
 
-        return date_matrix  
+        return date_matrix
 
     @staticmethod
     def __fetch_mean(sensor, gte, lte):
@@ -279,7 +280,6 @@ class Harvest:
         }
         return query_node
 
-
-if __name__ == '__main__':
-    ha = Harvest()
-    ha.fetch()
+# if __name__ == '__main__':
+#     ha = Harvest()
+#     ha.fetch()

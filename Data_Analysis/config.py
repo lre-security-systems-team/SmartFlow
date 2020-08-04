@@ -68,7 +68,7 @@ class Config:
         return self._workflow
 
     @workflow.setter
-    def workflow(self, active_sensor):
+    def workflow(self, sensor, timeframe):
         """
         ana._start_analysis()
             ana.__display_chart()                   needs collector.py
@@ -76,15 +76,14 @@ class Config:
             ana.__verify_rules()                    needs collector.py
             ana.__isolation_forest()                needs forest.py
         """
-        sensor = active_sensor
 
         col = co.Collector(sensor)
         iso_fo = fo.Forest()
-        ana = an.Analyser(sensor, self.nodes, col, iso_fo)
+        ana = an.Analyser(sensor, self.nodes, timeframe, col, iso_fo)
 
         self._workflow = [
-            ana._display_chart(ana.sensor),
-            ana._start_analysis()
+            ana.display_chart(ana.sensor),
+            ana.start_analysis()
         ]
 
 

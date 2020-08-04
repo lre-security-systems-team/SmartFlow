@@ -4,6 +4,17 @@ import config as cfg
 
 from flask import Flask, render_template, request, redirect
 
+import importlib.util
+import sys
+
+# Import harvester.py thanks to importlib.util and sys
+spec = importlib.util.spec_from_file_location('harvester', path_to_harvester)
+ha = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = ha
+spec.loader.exec_module(ha)
+
+har = ha.Harvest()
+
 app = Flask(__name__)
 conf = cfg.Config()
 
@@ -26,11 +37,15 @@ def index():
 
 @app.route('/dashboard/')
 def dashboard():
-    conf.workflow = web.active_sensor
-    todo_list = conf.workflow
+    har.fetch()
 
-    """for action in todo_list[1:]:
-        action"""
+    conf.workflow = web.active_sensor
+
+    """
+    todo_list = conf.workflow
+    for action in todo_list[1:]:
+        action
+    """
 
     return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list)
 

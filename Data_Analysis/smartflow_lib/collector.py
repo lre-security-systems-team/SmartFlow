@@ -4,23 +4,13 @@
 
 import json
 from os import path
-
-import importlib.util
-import sys
+from numpy import nan
 
 # Set different useful paths
 cur_path = path.dirname(__file__)
 path_to_data_mean_directory = path.join(cur_path, "../../data_collect/data/data_mean")
 path_to_data_nodes_directory = path.join(cur_path, "../../data_collect/data/data_nodes")
 path_to_harvester = path.join(cur_path, '../../data_collect/harvester.py')
-
-# Import harvester.py thanks to importlib.util and sys
-spec = importlib.util.spec_from_file_location('harvester', path_to_harvester)
-ha = importlib.util.module_from_spec(spec)
-sys.modules[spec.name] = ha
-spec.loader.exec_module(ha)
-
-har = ha.Harvest()
 
 
 class Collector:
@@ -29,7 +19,7 @@ class Collector:
         self.__raw_data = {}
         self._data_dic = {'Timestamps': [], 'Values': []}
 
-    def _collect_from_datalake(self, config_node=None):
+    def collect_from_datalake(self, time, config_node=None):
         """
         sensor: argument to select which kind of sensor is in the query
 
@@ -43,9 +33,10 @@ class Collector:
             call __get_nodedata()
         else:
             call __get_meandata()
-        """
 
-        har.fetch()
+            :type time: str
+            :type config_node: str
+        """
 
         if config_node is None:
             self.__get_meandata()
@@ -53,9 +44,13 @@ class Collector:
             self.__get_nodedata(config_node)
 
         temp = self.__raw_data['aggregations']['sensor']["buckets"]
-        for dic in temp:
-            self._data_dic['Timestamps'].append(dic['timestamps']['value_as_string'])
-            self._data_dic['Values'].append(dic['data']['value'])
+        try:
+            for dic in temp:
+                self._data_dic['Timestamps'].append(dic['timestamps']['value_as_string'])
+                self._data_dic['Values'].append(dic['data']['value'])
+        except IndexError:
+            self._data_dic['Timestamps'].append(time)
+            self._data_dic['Values'].append(nan)
 
         return self._data_dic
 
@@ -84,4 +79,4 @@ class Collector:
 
 if __name__ == '__main__':
     col = Collector('temperature')
-    col._collect_from_datalake()
+    print(type(col))
