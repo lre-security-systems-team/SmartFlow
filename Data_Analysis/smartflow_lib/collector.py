@@ -10,7 +10,6 @@ from numpy import nan
 cur_path = path.dirname(__file__)
 path_to_data_mean_directory = path.join(cur_path, "../../data_collect/data/data_mean")
 path_to_data_nodes_directory = path.join(cur_path, "../../data_collect/data/data_nodes")
-path_to_harvester = path.join(cur_path, '../../data_collect/harvester.py')
 
 
 class Collector:

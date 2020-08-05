@@ -35,9 +35,9 @@ class Analyser:
 
         self.mean_data = pd.DataFrame({'Timestamps': [], 'Sensors\' data': []})
         self.node_data = pd.DataFrame({'Timestamps': [], self.nodes[0]: []})
-
         for node in self.nodes:
             self.node_data[node] = []
+        self.__update_DataFrames()
 
     def start_analysis(self):
         pass
@@ -79,42 +79,30 @@ class Analyser:
 
         timeframe = []
         if self.timeframe_str == "day":
-            timeframe = [end_str]
+            day_iterator = end_date
 
         elif self.timeframe_str == "week":
             day_iterator = end_date - timedelta(weeks=1)
-            timeframe.append(str(day_iterator))
-            while day_iterator != end_date:
-                day_iterator += timedelta(days=1)
-                timeframe.append(str(day_iterator))
 
         elif self.timeframe_str == "month":
             day_iterator = end_date - timedelta(weeks=4)
-            timeframe.append(str(day_iterator))
-            while day_iterator != end_date:
-                day_iterator += timedelta(days=1)
-                timeframe.append(str(day_iterator))
 
         elif self.timeframe_str == "trimester":
             day_iterator = end_date - timedelta(weeks=13)
-            timeframe.append(str(day_iterator))
-            while day_iterator != end_date:
-                day_iterator += timedelta(days=1)
-                timeframe.append(str(day_iterator))
 
         elif self.timeframe_str == "semester":
             day_iterator = end_date - timedelta(weeks=26)
-            timeframe.append(str(day_iterator))
-            while day_iterator != end_date:
-                day_iterator += timedelta(days=1)
-                timeframe.append(str(day_iterator))
 
         elif self.timeframe_str == "year":
             day_iterator = end_date - timedelta(weeks=52)
+
+        else:  # set the timeframe to "day" by default
+            day_iterator = end_date
+
+        timeframe.append(str(day_iterator))
+        while day_iterator != end_date:
+            day_iterator += timedelta(days=1)
             timeframe.append(str(day_iterator))
-            while day_iterator != end_date:
-                day_iterator += timedelta(days=1)
-                timeframe.append(str(day_iterator))
 
         return timeframe
 
