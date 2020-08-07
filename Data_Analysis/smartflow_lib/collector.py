@@ -38,14 +38,14 @@ class Collector:
         """
 
         if config_node is None:
-            self.__get_meandata()
+            self.__get_meandata(time)
         else:
-            self.__get_nodedata(config_node)
+            self.__get_nodedata(config_node, time)
 
         temp = self.__raw_data['aggregations']['sensor']["buckets"]
         try:
             for dic in temp:
-                self._data_dic['Timestamps'].append(dic['timestamps']['value_as_string'])
+                self._data_dic['Timestamps'].append(dic['timestamps'].get('value_as_string'))
                 self._data_dic['Values'].append(dic['data']['value'])
         except IndexError:
             self._data_dic['Timestamps'].append(time)
@@ -53,29 +53,24 @@ class Collector:
 
         return self._data_dic
 
-    def __get_meandata(self):
+    def __get_meandata(self, time):
         """
         Method to retrieve data from one type of sensor over one day
         """
-        json_name = str(self.__sensor) + '.json'
-        path_to_json = path.join(path_to_data_mean_directory, json_name)
+        json_name = time + '_' + str(self.__sensor) + '.json'
+        path_to_json = path.join(path_to_data_mean_directory, self.__sensor, time, json_name)
 
         with open(path_to_json, 'r') as data_json:
             self.__raw_data = json.load(data_json)
         data_json.close()
 
-    def __get_nodedata(self, config_node):
+    def __get_nodedata(self, config_node, time):
         """
         Method to retrieve sensor type data from a node over one day
         """
-        json_name = str(self.__sensor) + '_' + str(config_node[7:15]) + str(config_node[17:-1]) + '.json'
-        path_to_json = path.join(path_to_data_nodes_directory, json_name)
+        json_name = time + '_' + str(self.__sensor) + '_' + str(config_node[7:15]) + str(config_node[17:-1]) + '.json'
+        path_to_json = path.join(path_to_data_nodes_directory, self.__sensor, time, json_name)
 
         with open(path_to_json, 'r') as data_json:
             self.__raw_data = json.load(data_json)
         data_json.close()
-
-
-if __name__ == '__main__':
-    col = Collector('temperature')
-    print(type(col))

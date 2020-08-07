@@ -31,6 +31,20 @@
             {% endfor %}
         </div>
     </div>
+    <form method="POST" action="/timeframe/">
+        <p>
+            <label for="timeframe">Select the timeframe to analyse</label><br />
+            <select name="timeframe" id="timeframe">
+                <option value="day">Day</option>
+                <option value="week">Week</option>
+                <option value="month">Month</option>
+                <option value="trimester">Trimester</option>
+                <option value="semester">Semester</option>
+                <option value="year">year</option>
+            </select>
+        </p>
+        <input type="submit" value="Submit">
+     </form>
 </div>
 
 

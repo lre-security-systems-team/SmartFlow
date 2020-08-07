@@ -46,7 +46,7 @@ def index():
 def dashboard():
     har.fetch()
 
-    conf.workflow(web.active_sensor, web.timeframe)
+    conf.workflow_setter(web.active_sensor, web.timeframe)
 
     """
     todo_list = conf.workflow
@@ -101,6 +101,13 @@ def sound():
     web.active_sensor = web.sensor_list[4]
     return redirect("/dashboard/")
 
+""" UPDATE THE TIMEFRAME """
+
+
+@app.route('/timeframe/', methods=['POST'])
+def timeframe():
+    web.timeframe = request.form["timeframe"]
+    return redirect("/dashboard/")
 
 """ TO DISPLAY THE DATA """
 
@@ -109,7 +116,6 @@ def sound():
 def plot_sensordata():
     plot = conf.workflow[0]
     return plot
-
 
 """ TEST PAGE - only for prototyping purpose"""
 

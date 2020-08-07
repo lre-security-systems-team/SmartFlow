@@ -13,7 +13,7 @@ import seaborn as sns
 
 
 class Projector:
-    def __init__(self, X, Y, sensor):
+    def __init__(self, X, Y, sensor, timeframe):
 
         # X = timestamps of the sensors' data
         self.__X = X
@@ -24,20 +24,11 @@ class Projector:
         # sensor = the sensors' name as expressed on Kibana
         self.__sensor = sensor
 
+        # timeframe = the time frame for data display
+        self.__timeframe = timeframe
+
         # Create a Figure object and its axes from matplotlib library
         self.__figure, self.__axis = plt.subplots()
-
-        # Get the day on the timestamps, [:10] takes the 9 first characters of the string, corresponding to the day
-        # on a timestamp
-        self.__day = self.__X[0][:10]
-
-    # Modify the graph's title depending on the sensors' name
-    def __axis_title(self):
-        return self.__axis.set_title(self.__sensor + " sensors' data on the " + self.__day)
-
-    # Modify the Y axis' title depending on the sensor's name
-    def __y_label(self):
-        return self.__axis.set_ylabel(self.__sensor + " level")
 
     def _displayAnalyses(self):
         # Set the style of the plot using seaborn style gallery
@@ -45,14 +36,21 @@ class Projector:
         sns.despine()
 
         # Define the title of the graph and the title of the Y axis using axis_title and y_label functions
-        self.__axis_title()
-        self.__y_label()
+        if len(self.__timeframe) == 1:  # If we display one day
+            self.__axis.set_title(self.__sensor + " sensors' data on the " + self.__timeframe[0])
+        else:  # If we display more than one day
+            self.__axis.set_title(self.__sensor + " sensors' data from " + self.__timeframe[0] + " to " + self.__timeframe[-1]) 
+        
+        self.__axis.set_ylabel(self.__sensor + " level")
 
         # Isolate the timetable in the timestamps, [11:-1] allows to select between the 11th and the penultimate
         # characters on the string
         timetable = []
         for timestamp in self.__X:
-            timetable.append(timestamp[11:16])
+            if timestamp is None:
+                timetable.append('NaN')
+            else:
+                timetable.append(timestamp[:16])
 
         # Plot the graph with the timetible in ordinate, the sensor's data in abscissa
         self.__axis.plot(timetable, self.__Y, '.-',
@@ -75,7 +73,10 @@ class Projector:
                  ha="right", rotation_mode="anchor", fontsize=8)
 
         # Name the X axis and add the legends on the graph
-        self.__axis.set_xlabel("Timestamps for " + self.__day)
+        if len(self.__timeframe) == 1:  # If we display one day
+            self.__axis.set_xlabel("Timestamps for " + self.__timeframe[0])
+        else:  # If we display more than one day
+            self.__axis.set_xlabel("Timestamps for " + self.__timeframe[0] + " to " + self.__timeframe[-1])
         self.__axis.legend()
 
         self.__figure.tight_layout()

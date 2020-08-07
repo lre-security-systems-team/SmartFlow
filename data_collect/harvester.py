@@ -95,32 +95,30 @@ class Harvest:
 
                 # Search request to retrieve the value of a sensor type on the whole system
                 for sensor in self.__sensors:
-                    raw_mean = es.search(
-                        index="ibat-*", body=self.__fetch_mean(sensor, gte, lte), size=0)
+                    raw_mean = es.search(index="ibat-*", body=self.__fetch_mean(sensor, gte, lte), size=0)
 
                     # If needed, create the folders to save the json file
-                    path_to_mean_directory = path.join(CUR_PATH, "data/data_mean", sensor, gte)
+                    path_to_mean_directory = path.join(CUR_PATH, "data/data_mean", sensor, gte[:10])
                     if not path.exists(path_to_mean_directory):
                         makedirs(path_to_mean_directory)
 
                     # Create the json file to save the daily data of a sensor type
-                    json_name = gte + '_' + str(sensor) + '.json'
+                    json_name = gte[:10] + '_' + str(sensor) + '.json'
                     path_to_json = path.join(path_to_mean_directory, json_name)
                     with open(path_to_json, 'w') as mean_json:
                         json.dump(raw_mean, mean_json, indent=4)
                     mean_json.close()
 
                     for node in self.__nodes:
-                        raw_node = es.search(
-                            index="ibat-*", body=self.__fetch_nodes(sensor, node, gte, lte), size=0)
+                        raw_node = es.search(index="ibat-*", body=self.__fetch_nodes(sensor, node, gte, lte), size=0)
 
-                        path_to_node_directory = path.join(CUR_PATH, "data/data_nodes", sensor, gte)
+                        path_to_node_directory = path.join(CUR_PATH, "data/data_nodes", sensor, gte[:10])
                         if not path.exists(path_to_node_directory):
                             makedirs(path_to_node_directory)
 
                         # Create the json file to save the daily data of a sensor type
                         # of a specific node
-                        json_name = gte + "_" + str(sensor) + '_' + str(node[7:15]) + str(node[17:-1]) + '.json'
+                        json_name = gte[:10] + "_" + str(sensor) + '_' + str(node[7:15]) + str(node[17:-1]) + '.json'
                         path_to_json = path.join(path_to_node_directory, json_name)
                         with open(path_to_json, 'w') as node_json:
                             json.dump(raw_node, node_json, indent=4)
@@ -170,18 +168,17 @@ class Harvest:
         date_list = [str(self.last_day)]
         date_iterator = self.last_day
 
-        while date_iterator != self.today:
+        while date_iterator != self.yesterday:
             date_iterator += timedelta(days=1)
             date_list.append(str(date_iterator))
+            #2020-05-01T00:00:00Z
 
         dic = {"gte": [], 'lte': []}
 
-        for i in range(len(date_list) - 1):
-            gte = date_list[i]
-            lte = date_list[i + 1]
+        for i in range(len(date_list)):
 
-            dic['gte'].append(gte)
-            dic['lte'].append(lte)
+            dic['gte'].append(date_list[i] + 'T00:00:00Z')
+            dic['lte'].append(date_list[i] + 'T23:59:59Z')
 
         date_matrix = DataFrame(dic)
 
@@ -280,6 +277,6 @@ class Harvest:
         }
         return query_node
 
-# if __name__ == '__main__':
-#     ha = Harvest()
-#     ha.fetch()
+if __name__ == '__main__':
+    ha = Harvest()
+    ha.fetch()

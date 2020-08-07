@@ -2,9 +2,10 @@
 
 import smartflow_lib.projector as pr
 
+import json
 import pandas as pd
-from datetime import date, timedelta
 from os import path, listdir
+from datetime import date, timedelta
 
 """Name of each sensor in Kibana
     sensor = "temperature"
@@ -17,9 +18,15 @@ from os import path, listdir
 CUR_PATH = path.dirname(__file__)
 PATH_TO_DATA_MEAN = path.join(CUR_PATH, '../data_collect/data/data_mean')
 
+PATH_TO_CONFIG = path.join(CUR_PATH, "config.json")
+
+with open(PATH_TO_CONFIG, 'r') as config_file:
+    conf_file = json.load(config_file)
+config_file.close()
+
 
 class Analyser:
-    def __init__(self, sensor, config_nodes, timeframe, workflow_collector, workflow_forest):
+    def __init__(self, sensor, timeframe, workflow_collector, workflow_forest):
         """
         :rtype: Analyser
         :type sensor: str
@@ -27,17 +34,22 @@ class Analyser:
         :type timeframe: str
         """
         self.sensor = sensor
-        self.nodes = config_nodes
+        self.nodes = conf_file.get("NODES")
         self.timeframe_str = timeframe
+        self.timeframe_list = []
+
+        self.mean_data = pd.DataFrame({'Timestamps': [], 'Values': []})
+        self.node_data = pd.DataFrame({'Timestamps': [], self.nodes[0]: []})
+        for node in self.nodes[1:]:
+            self.node_data[node] = []
+
+        self.__set_timeframe()
 
         self.col = workflow_collector
         self.iso = workflow_forest
 
-        self.mean_data = pd.DataFrame({'Timestamps': [], 'Sensors\' data': []})
-        self.node_data = pd.DataFrame({'Timestamps': [], self.nodes[0]: []})
-        for node in self.nodes:
-            self.node_data[node] = []
         self.__update_DataFrames()
+
 
     def start_analysis(self):
         pass
@@ -45,9 +57,9 @@ class Analyser:
     def display_chart(self, sensor):
 
         x = self.mean_data['Timestamps']
-        y = self.node_data['Values']
+        y = self.mean_data['Values']
 
-        proj = pr.Projector(x, y, sensor)
+        proj = pr.Projector(x, y, sensor, self.timeframe_list)
         picture = proj._displayAnalyses()
 
         return picture
@@ -82,7 +94,7 @@ class Analyser:
             day_iterator = end_date
 
         elif self.timeframe_str == "week":
-            day_iterator = end_date - timedelta(weeks=1)
+            day_iterator = end_date - timedelta(days=6)
 
         elif self.timeframe_str == "month":
             day_iterator = end_date - timedelta(weeks=4)
@@ -104,18 +116,44 @@ class Analyser:
             day_iterator += timedelta(days=1)
             timeframe.append(str(day_iterator))
 
-        return timeframe
+        self.timeframe_list = timeframe
 
     def __update_DataFrames(self):
-        timeframe = self.__set_timeframe()
-        for time in timeframe:
-            data_dic = self.col.collect_from_datalake(time=time)
-            self.mean_data['Timestamps'].append(data_dic['Timestamps'])
-            self.mean_data['Sensors\' data'].append(data_dic['Values'])
+        data_dic = {'Timestamps': [], 'Values': []}
+        data_dic_node = {'Timestamps': [], self.nodes[0]: []}
 
-            data_dic_node = self.col.collect_from_datalake(time=time, config_node=self.nodes[0])
-            self.node_data['Timestamps'].append(data_dic_node['Timestamps'])
-            self.node_data[self.nodes[0]].append(data_dic_node['Values'])
-            for node in self.nodes[1:]:
-                data_dic_node = self.col.collect_from_datalake(time=time, config_node=node)
-                self.node_data[node].append(data_dic_node['Values'])
+        temp_dic_mean = self.col.collect_from_datalake(time=self.timeframe_list[0])
+        data_dic['Timestamps'] = temp_dic_mean['Timestamps']
+        data_dic['Values'] = temp_dic_mean['Values']
+
+        """temp_dic_node = self.col.collect_from_datalake(time=self.timeframe_list[0], config_node=self.nodes[0])
+        data_dic_node['Timestamps'] = temp_dic_node['Timestamps']
+        data_dic_node[self.nodes[0]] = temp_dic_node['Values']"""
+
+        if len(self.timeframe_list) > 1:
+            for time in self.timeframe_list[1:]:
+                temp_dic_mean = self.col.collect_from_datalake(time=time)
+                data_dic['Timestamps'].append(temp_dic_mean['Timestamps'])
+                data_dic['Values'].append(temp_dic_mean['Values'])
+                
+                for k, v in data_dic.items():
+                    v.pop()
+            
+                """
+                temp_dic_node = self.col.collect_from_datalake(time=time, config_node=self.nodes[0]))
+                data_dic_node['Timestamps'] = temp_dic_node['Timestamps']
+                data_dic_node['self.nodes[0]'] = temp_dic_node['self.nodes[0]']
+
+                
+                for node in self.nodes[1:]:
+                    temp_dic_node = pd.DataFrame(self.col.collect_from_datalake(time=time, config_node=node))
+                    temp_df[node] = data_dic_node['Values']
+                
+                self.node_data = pd.concat([self.node_data, temp_df])"""
+        
+        self.mean_data = pd.DataFrame(data_dic)
+        print("Pandas fonctionne")
+
+        print("\n\n\n\nMEAN DATA")
+        print(self.mean_data)
+        print("\n\n\n\n")

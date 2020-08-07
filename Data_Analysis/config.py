@@ -19,6 +19,7 @@ path_to_config = path.join(cur_path, "config.json")
 
 with open(path_to_config, 'r') as config_file:
     conf_file = json.load(config_file)
+config_file.close()
 
 
 class Config:
@@ -67,8 +68,7 @@ class Config:
     def workflow(self):
         return self._workflow
 
-    @workflow.setter
-    def workflow(self, sensor, timeframe):
+    def workflow_setter(self, sensor, timeframe):
         """
         ana._start_analysis()
             ana.__display_chart()                   needs collector.py
@@ -79,7 +79,7 @@ class Config:
 
         col = co.Collector(sensor)
         iso_fo = fo.Forest()
-        ana = an.Analyser(sensor, self.nodes, timeframe, col, iso_fo)
+        ana = an.Analyser(sensor, timeframe, col, iso_fo)
 
         self._workflow = [
             ana.display_chart(ana.sensor),
