@@ -10,7 +10,8 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg
 import matplotlib.pyplot as plt
 from flask import Response
 import seaborn as sns
-from matplotlib.ticker import (MultipleLocator, FormatStrFormatter, AutoMinorLocator)
+from matplotlib.ticker import (
+    MultipleLocator, FormatStrFormatter, AutoMinorLocator)
 
 
 class Projector:
@@ -38,10 +39,12 @@ class Projector:
 
         # Define the title of the graph and the title of the Y axis using axis_title and y_label functions
         if len(self.__timeframe) == 1:  # If we display one day
-            self.__axis.set_title(self.__sensor + " sensors' data on the " + self.__timeframe[0])
+            self.__axis.set_title(
+                self.__sensor + " sensors' data on the " + self.__timeframe[0])
         else:  # If we display more than one day
-            self.__axis.set_title(self.__sensor + " sensors' data from " + self.__timeframe[0] + " to " + self.__timeframe[-1]) 
-        
+            self.__axis.set_title(self.__sensor + " sensors' data from " +
+                                  self.__timeframe[0] + " to " + self.__timeframe[-1])
+
         self.__axis.set_ylabel(self.__sensor + " level")
 
         # Isolate the timetable in the timestamps, [11:-1] allows to select between the 11th and the penultimate
@@ -78,7 +81,8 @@ class Projector:
         if len(self.__timeframe) == 1:  # If we display one day
             self.__axis.set_xlabel("Timestamps for " + self.__timeframe[0])
         else:  # If we display more than one day
-            self.__axis.set_xlabel("Timestamps for " + self.__timeframe[0] + " to " + self.__timeframe[-1])
+            self.__axis.set_xlabel(
+                "Timestamps for " + self.__timeframe[0] + " to " + self.__timeframe[-1])
         self.__axis.legend()
 
         self.__figure.tight_layout()

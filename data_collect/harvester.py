@@ -4,14 +4,14 @@
 
 import json
 import urllib3
-from pandas import DataFrame
+from numpy import nan
+from pandas import DataFrame, concat
 from os import path, makedirs, listdir
 from datetime import date, timedelta
 from elasticsearch import Elasticsearch
 
 CUR_PATH = path.dirname(__file__)
 PATH_TO_CONFIG = path.join(CUR_PATH, "../Data_Analysis/config.json")
-PATH_TO_DAY = path.join(CUR_PATH, "data/day.json")
 PATH_TO_CLUSTER_INFO = path.join(CUR_PATH, "data/cluster_info.json")
 PATH_TO_DATA_MEAN = path.join(CUR_PATH, "data/data_mean")
 PATH_TO_DATA_NODES = path.join(CUR_PATH, "data/data_nodes")
@@ -95,10 +95,12 @@ class Harvest:
 
                 # Search request to retrieve the value of a sensor type on the whole system
                 for sensor in self.__sensors:
-                    raw_mean = es.search(index="ibat-*", body=self.__fetch_mean(sensor, gte, lte), size=0)
+                    raw_mean = es.search(
+                        index="ibat-*", body=self.__fetch_mean(sensor, gte, lte), size=0)
 
                     # If needed, create the folders to save the json file
-                    path_to_mean_directory = path.join(CUR_PATH, "data/data_mean", sensor, gte[:10])
+                    path_to_mean_directory = path.join(
+                        CUR_PATH, "data/data_mean", sensor, gte[:10])
                     if not path.exists(path_to_mean_directory):
                         makedirs(path_to_mean_directory)
 
@@ -110,19 +112,25 @@ class Harvest:
                     mean_json.close()
 
                     for node in self.__nodes:
-                        raw_node = es.search(index="ibat-*", body=self.__fetch_nodes(sensor, node, gte, lte), size=0)
+                        raw_node = es.search(
+                            index="ibat-*", body=self.__fetch_nodes(sensor, node, gte, lte), size=0)
 
-                        path_to_node_directory = path.join(CUR_PATH, "data/data_nodes", sensor, gte[:10])
+                        path_to_node_directory = path.join(
+                            CUR_PATH, "data/data_nodes", sensor, gte[:10])
                         if not path.exists(path_to_node_directory):
                             makedirs(path_to_node_directory)
 
                         # Create the json file to save the daily data of a sensor type
                         # of a specific node
-                        json_name = gte[:10] + "_" + str(sensor) + '_' + str(node[7:15]) + str(node[17:-1]) + '.json'
-                        path_to_json = path.join(path_to_node_directory, json_name)
+                        json_name = gte[:10] + "_" + str(sensor) + '_' + str(
+                            node[7:15]) + str(node[17:-1]) + '.json'
+                        path_to_json = path.join(
+                            path_to_node_directory, json_name)
                         with open(path_to_json, 'w') as node_json:
                             json.dump(raw_node, node_json, indent=4)
                         node_json.close()
+
+            self.__timeframe()
 
     def __day_check(self):
         """
@@ -146,7 +154,7 @@ class Harvest:
             last_fetch_date = self.last_day
 
         # Turning the str type date into datetime format
-        # Useful for iteration later 
+        # Useful for iteration later
         year = int(last_fetch_date[:4])
         month = int(last_fetch_date[5:7])
         day = int(last_fetch_date[8:])
@@ -171,7 +179,7 @@ class Harvest:
         while date_iterator != self.yesterday:
             date_iterator += timedelta(days=1)
             date_list.append(str(date_iterator))
-            #2020-05-01T00:00:00Z
+            # 2020-05-01T00:00:00Z
 
         dic = {"gte": [], 'lte': []}
 
@@ -276,6 +284,170 @@ class Harvest:
             }
         }
         return query_node
+
+    def __timeframe(self):
+        for sensor in self.__sensors:
+            # If needed, create the folders to save the json file
+            path_to_timeframe = path.join(CUR_PATH, "data/timeframe", sensor)
+            if not path.exists(path_to_timeframe):
+                makedirs(path_to_timeframe)
+
+            path_to_sensor_mean = path.join(PATH_TO_DATA_MEAN, sensor)
+            list_dir_mean = [folder for folder in listdir(
+                path_to_sensor_mean) if not path.isfile(path.join(path_to_sensor_mean, folder))]
+            len_list_mean = len(list_dir_mean)
+
+            week = DataFrame({'Timestamps': [], 'Values': []})
+            month = DataFrame({'Timestamps': [], 'Values': []})
+            trimester = DataFrame({'Timestamps': [], 'Values': []})
+            semester = DataFrame({'Timestamps': [], 'Values': []})
+            year = DataFrame({'Timestamps': [], 'Values': []})
+
+            # Create a week.json
+            for folder in list_dir_mean[len_list_mean-7:]:
+                json_name = folder + '_' + sensor + '.json'
+                path_to_data = path.join(
+                    path_to_sensor_mean, folder, json_name)
+                with open(path_to_data, 'r') as data:
+                    daily_data_mean_raw = json.load(data)
+                data.close()
+
+                daily_data_mean = {'Timestamps': [], 'Values': []}
+                buckets = daily_data_mean_raw['aggregations']['sensor']['buckets']
+                try:
+                    for dic in buckets:
+                        daily_data_mean['Timestamps'].append(
+                            dic['timestamps'].get('value_as_string'))
+                        daily_data_mean['Values'].append(dic['data']['value'])
+                except IndexError:
+                    daily_data_mean['Timestamps'].append(folder)
+                    daily_data_mean['Values'].append(np.nan)
+
+                temp_df = DataFrame(daily_data_mean)
+                week = concat([week, temp_df], ignore_index=True)
+
+            json_name = 'week_' + \
+                list_dir_mean[len_list_mean-7] + \
+                '_to_' + list_dir_mean[-1] + '.json'
+            path_to_dump = path.join(path_to_timeframe, json_name)
+            week.to_json(path_to_dump, orient='records')
+
+            # Create a month.json
+            for folder in list_dir_mean[len_list_mean-31:]:
+                json_name = folder + '_' + sensor + '.json'
+                path_to_data = path.join(
+                    path_to_sensor_mean, folder, json_name)
+                with open(path_to_data, 'r') as data:
+                    daily_data_mean_raw = json.load(data)
+                data.close()
+
+                daily_data_mean = {'Timestamps': [], 'Values': []}
+                buckets = daily_data_mean_raw['aggregations']['sensor']['buckets']
+                try:
+                    for dic in buckets:
+                        daily_data_mean['Timestamps'].append(
+                            dic['timestamps'].get('value_as_string'))
+                        daily_data_mean['Values'].append(dic['data']['value'])
+                except IndexError:
+                    daily_data_mean['Timestamps'].append(folder)
+                    daily_data_mean['Values'].append(np.nan)
+                temp_df = DataFrame(daily_data_mean)
+
+                month = concat([month, temp_df], ignore_index=True)
+
+            json_name = 'month_' + \
+                list_dir_mean[len_list_mean-31] + \
+                '_to_' + list_dir_mean[-1] + '.json'
+            path_to_dump = path.join(path_to_timeframe, json_name)
+            month.to_json(path_to_dump, orient='records')
+
+            # Create a trimester.json
+            for folder in list_dir_mean[len_list_mean-92:]:
+                json_name = folder + '_' + sensor + '.json'
+                path_to_data = path.join(
+                    path_to_sensor_mean, folder, json_name)
+                with open(path_to_data, 'r') as data:
+                    daily_data_mean_raw = json.load(data)
+                data.close()
+
+                daily_data_mean = {'Timestamps': [], 'Values': []}
+                buckets = daily_data_mean_raw['aggregations']['sensor']['buckets']
+                try:
+                    for dic in buckets:
+                        daily_data_mean['Timestamps'].append(
+                            dic['timestamps'].get('value_as_string'))
+                        daily_data_mean['Values'].append(dic['data']['value'])
+                except IndexError:
+                    daily_data_mean['Timestamps'].append(folder)
+                    daily_data_mean['Values'].append(np.nan)
+                temp_df = DataFrame(daily_data_mean)
+
+                trimester = concat([trimester, temp_df], ignore_index=True)
+
+            json_name = 'trimester_' + \
+                list_dir_mean[len_list_mean-92] + \
+                '_to_' + list_dir_mean[-1] + '.json'
+            path_to_dump = path.join(path_to_timeframe, json_name)
+            trimester.to_json(path_to_dump, orient='records')
+
+            # Create a semester.json
+            for folder in list_dir_mean[len_list_mean-183:]:
+                json_name = folder + '_' + sensor + '.json'
+                path_to_data = path.join(
+                    path_to_sensor_mean, folder, json_name)
+                with open(path_to_data, 'r') as data:
+                    daily_data_mean_raw = json.load(data)
+                data.close()
+
+                daily_data_mean = {'Timestamps': [], 'Values': []}
+                buckets = daily_data_mean_raw['aggregations']['sensor']['buckets']
+                try:
+                    for dic in buckets:
+                        daily_data_mean['Timestamps'].append(
+                            dic['timestamps'].get('value_as_string'))
+                        daily_data_mean['Values'].append(dic['data']['value'])
+                except IndexError:
+                    daily_data_mean['Timestamps'].append(folder)
+                    daily_data_mean['Values'].append(np.nan)
+                temp_df = DataFrame(daily_data_mean)
+
+                semester = concat([semester, temp_df], ignore_index=True)
+
+            json_name = 'semester_' + \
+                list_dir_mean[len_list_mean-183] + \
+                '_to_' + list_dir_mean[-1] + '.json'
+            path_to_dump = path.join(path_to_timeframe, json_name)
+            semester.to_json(path_to_dump, orient='records')
+
+            # Create a year.json
+            for folder in list_dir_mean[len_list_mean-365:]:
+                json_name = folder + '_' + sensor + '.json'
+                path_to_data = path.join(
+                    path_to_sensor_mean, folder, json_name)
+                with open(path_to_data, 'r') as data:
+                    daily_data_mean_raw = json.load(data)
+                data.close()
+
+                daily_data_mean = {'Timestamps': [], 'Values': []}
+                buckets = daily_data_mean_raw['aggregations']['sensor']['buckets']
+                try:
+                    for dic in buckets:
+                        daily_data_mean['Timestamps'].append(
+                            dic['timestamps'].get('value_as_string'))
+                        daily_data_mean['Values'].append(dic['data']['value'])
+                except IndexError:
+                    daily_data_mean['Timestamps'].append(folder)
+                    daily_data_mean['Values'].append(np.nan)
+                temp_df = DataFrame(daily_data_mean)
+
+                year = concat([year, temp_df], ignore_index=True)
+
+            json_name = 'year_' + \
+                list_dir_mean[len_list_mean-365] + \
+                '_to_' + list_dir_mean[-1] + '.json'
+            path_to_dump = path.join(path_to_timeframe, json_name)
+            year.to_json(path_to_dump, orient='records')
+
 
 if __name__ == '__main__':
     ha = Harvest()

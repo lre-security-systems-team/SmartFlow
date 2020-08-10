@@ -8,8 +8,10 @@ from numpy import nan
 
 # Set different useful paths
 cur_path = path.dirname(__file__)
-path_to_data_mean_directory = path.join(cur_path, "../../data_collect/data/data_mean")
-path_to_data_nodes_directory = path.join(cur_path, "../../data_collect/data/data_nodes")
+path_to_data_mean_directory = path.join(
+    cur_path, "../../data_collect/data/data_mean")
+path_to_data_nodes_directory = path.join(
+    cur_path, "../../data_collect/data/data_nodes")
 
 
 class Collector:
@@ -45,7 +47,8 @@ class Collector:
         temp = self.__raw_data['aggregations']['sensor']["buckets"]
         try:
             for dic in temp:
-                data_dic['Timestamps'].append(dic['timestamps'].get('value_as_string'))
+                data_dic['Timestamps'].append(
+                    dic['timestamps'].get('value_as_string'))
                 data_dic['Values'].append(dic['data']['value'])
         except IndexError:
             data_dic['Timestamps'].append(time)
@@ -58,7 +61,8 @@ class Collector:
         Method to retrieve data from one type of sensor over one day
         """
         json_name = time + '_' + str(self.__sensor) + '.json'
-        path_to_json = path.join(path_to_data_mean_directory, self.__sensor, time, json_name)
+        path_to_json = path.join(
+            path_to_data_mean_directory, self.__sensor, time, json_name)
 
         with open(path_to_json, 'r') as data_json:
             self.__raw_data = json.load(data_json)
@@ -68,8 +72,11 @@ class Collector:
         """
         Method to retrieve sensor type data from a node over one day
         """
-        json_name = time + '_' + str(self.__sensor) + '_' + str(config_node[7:15]) + str(config_node[17:-1]) + '.json'
-        path_to_json = path.join(path_to_data_nodes_directory, self.__sensor, time, json_name)
+        json_name = time + '_' + \
+            str(self.__sensor) + '_' + \
+            str(config_node[7:15]) + str(config_node[17:-1]) + '.json'
+        path_to_json = path.join(
+            path_to_data_nodes_directory, self.__sensor, time, json_name)
 
         with open(path_to_json, 'r') as data_json:
             self.__raw_data = json.load(data_json)

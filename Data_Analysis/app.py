@@ -101,6 +101,7 @@ def sound():
     web.active_sensor = web.sensor_list[4]
     return redirect("/dashboard/")
 
+
 """ UPDATE THE TIMEFRAME """
 
 
@@ -109,6 +110,7 @@ def timeframe():
     web.timeframe = request.form["timeframe"]
     return redirect("/dashboard/")
 
+
 """ TO DISPLAY THE DATA """
 
 
@@ -116,6 +118,7 @@ def timeframe():
 def plot_sensordata():
     plot = conf.workflow[0]
     return plot
+
 
 """ TEST PAGE - only for prototyping purpose"""
 

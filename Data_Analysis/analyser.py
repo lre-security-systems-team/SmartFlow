@@ -4,6 +4,7 @@ import smartflow_lib.projector as pr
 
 import json
 import pandas as pd
+from re import search
 from os import path, listdir
 from datetime import date, timedelta
 
@@ -17,6 +18,7 @@ from datetime import date, timedelta
 
 CUR_PATH = path.dirname(__file__)
 PATH_TO_DATA_MEAN = path.join(CUR_PATH, '../data_collect/data/data_mean')
+PATH_TO_TIMEFRAME = path.join(CUR_PATH, '../data_collect/data/timeframe')
 
 PATH_TO_CONFIG = path.join(CUR_PATH, "config.json")
 
@@ -49,7 +51,6 @@ class Analyser:
         self.iso = workflow_forest
 
         self.__update_DataFrames()
-
 
     def start_analysis(self):
         pass
@@ -119,49 +120,124 @@ class Analyser:
         self.timeframe_list = timeframe
 
     def __update_DataFrames(self):
-        data_dic = {'Timestamps': [], 'Values': []}
-        data_dic_node = {'Timestamps': [], self.nodes[0]: []}
+        path_to_mean_sensor = path.join(PATH_TO_DATA_MEAN, self.sensor)
 
-        temp_dic_mean = self.col.collect_from_datalake(time=self.timeframe_list[0])
-        data_dic['Timestamps'] = temp_dic_mean['Timestamps']
-        data_dic['Values'] = temp_dic_mean['Values']
+        path_to_timeframe_sensor = path.join(PATH_TO_TIMEFRAME, self.sensor)
+        file_list = [f for f in listdir(path_to_timeframe_sensor)]
 
-        temp_dic_node = self.col.collect_from_datalake(time=self.timeframe_list[0], config_node=self.nodes[0])
-        data_dic_node['Timestamps'] = temp_dic_node['Timestamps']
-        data_dic_node[self.nodes[0]] = temp_dic_node['Values']
-        
-        for node in self.nodes[1:]:
-            data_dic_node[node] = []
-            temp_dic_node = self.col.collect_from_datalake(time=self.timeframe_list[0], config_node=node)
-            data_dic_node[node].append(temp_dic_node['Values'])
-            if len(data_dic_node[node]) != 288:
-                while len(data_dic_node[node]) != 288:
-                    data_dic_node[node].append(None)
+        if self.timeframe_str == "day":
+            day_list = [f for f in listdir(path_to_mean_sensor) if not path.isfile(
+                path.join(path_to_mean_sensor, f))]
+            path_to_json = path.join(path_to_mean_sensor, day_list[-1])
 
-        if len(self.timeframe_list) > 1:
-            for time in self.timeframe_list[1:]:
-                temp_dic_mean = self.col.collect_from_datalake(time=time)
-                data_dic['Timestamps'].append(temp_dic_mean['Timestamps'])
-                data_dic['Values'].append(temp_dic_mean['Values'])
-                
-                for k, v in data_dic.items():
-                    v.pop()
-            
-                temp_dic_node = self.col.collect_from_datalake(time=time, config_node=self.nodes[0])
-                data_dic_node['Timestamps'].append(temp_dic_node['Timestamps'])
-                data_dic_node[self.nodes[0]].append(temp_dic_node['Values'])
-                
-                for node in self.nodes[1:]:
-                    temp_dic_node = pd.DataFrame(self.col.collect_from_datalake(time=time, config_node=node))
-                    data_dic_node[node].append(temp_dic_node['Values'])
-                    if len(data_dic_node[node]) != 288:
-                        while len(data_dic_node[node]) != 288:
-                            data_dic_node[node].append(None)
-                
-                for k, v in data_dic_node.items():
-                    v.pop()
-        
-        self.mean_data = pd.DataFrame(data_dic)
-        self.node_data = pd.DataFrame(data_dic_node)
-        
-        
+            with open(path_to_json, 'r') as data:
+                json_file = json.load(data)
+            data.close()
+
+            my_dict = {'Timestamps': [], 'Values': []}
+            for dic in json_file:
+                my_dict['Timestamps'].append(dic['Timestamps'])
+                my_dict['Values'].append(dic['Values'])
+
+            self.mean_data = pd.DataFrame(my_dict)
+
+        elif self.timeframe_str == "week":
+            for f in file_list:
+                if search(r'^(week)(-|\w)*(.json)$', f):
+                    week = f
+
+            path_to_json = path.join(path_to_timeframe_sensor, week)
+            with open(path_to_json, 'r') as data:
+                json_file = json.load(data)
+            data.close()
+
+            my_dict = {'Timestamps': [], 'Values': []}
+            for dic in json_file:
+                my_dict['Timestamps'].append(dic['Timestamps'])
+                my_dict['Values'].append(dic['Values'])
+
+            self.mean_data = pd.DataFrame(my_dict)
+
+        elif self.timeframe_str == "month":
+            for f in file_list:
+                if search(r'^(month)(-|\w)*(.json)$', f):
+                    month = f
+
+            path_to_json = path.join(path_to_timeframe_sensor, month)
+            with open(path_to_json, 'r') as data:
+                json_file = json.load(data)
+            data.close()
+
+            my_dict = {'Timestamps': [], 'Values': []}
+            for dic in json_file:
+                my_dict['Timestamps'].append(dic['Timestamps'])
+                my_dict['Values'].append(dic['Values'])
+
+            self.mean_data = pd.DataFrame(my_dict)
+
+        elif self.timeframe_str == "trimester":
+            for f in file_list:
+                if search(r'^(trimester)(-|\w)*(.json)$', f):
+                    trimester = f
+
+            path_to_json = path.join(path_to_timeframe_sensor, trimester)
+            with open(path_to_json, 'r') as data:
+                json_file = json.load(data)
+            data.close()
+
+            my_dict = {'Timestamps': [], 'Values': []}
+            for dic in json_file:
+                my_dict['Timestamps'].append(dic['Timestamps'])
+                my_dict['Values'].append(dic['Values'])
+
+            self.mean_data = pd.DataFrame(my_dict)
+
+        elif self.timeframe_str == "semester":
+            for f in file_list:
+                if search(r'^(semester)(-|\w)*(.json)$', f):
+                    semester = f
+
+            path_to_json = path.join(path_to_timeframe_sensor, semester)
+            with open(path_to_json, 'r') as data:
+                json_file = json.load(data)
+            data.close()
+
+            my_dict = {'Timestamps': [], 'Values': []}
+            for dic in json_file:
+                my_dict['Timestamps'].append(dic['Timestamps'])
+                my_dict['Values'].append(dic['Values'])
+
+            self.mean_data = pd.DataFrame(my_dict)
+
+        elif self.timeframe_str == "year":
+            for f in file_list:
+                if search(r'^(year)(-|\w)*(.json)$', f):
+                    year = f
+
+            path_to_json = path.join(path_to_timeframe_sensor, year)
+            with open(path_to_json, 'r') as data:
+                json_file = json.load(data)
+            data.close()
+
+            my_dict = {'Timestamps': [], 'Values': []}
+            for dic in json_file:
+                my_dict['Timestamps'].append(dic['Timestamps'])
+                my_dict['Values'].append(dic['Values'])
+
+            self.mean_data = pd.DataFrame(my_dict)
+
+        else:  # set the timeframe to "day" by default
+            day_list = [f for f in listdir(path_to_mean_sensor) if not path.isfile(
+                path.join(path_to_mean_sensor, f))]
+            path_to_json = path.join(path_to_mean_sensor, day_list[-1])
+
+            with open(path_to_json, 'r') as data:
+                json_file = json.load(data)
+            data.close()
+
+            my_dict = {'Timestamps': [], 'Values': []}
+            for dic in json_file:
+                my_dict['Timestamps'].append(dic['Timestamps'])
+                my_dict['Values'].append(dic['Values'])
+
+            self.mean_data = pd.DataFrame(my_dict)
