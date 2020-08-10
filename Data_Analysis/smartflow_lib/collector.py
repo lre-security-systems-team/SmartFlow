@@ -16,7 +16,6 @@ class Collector:
     def __init__(self, sensor):
         self.__sensor = sensor
         self.__raw_data = {}
-        self._data_dic = {'Timestamps': [], 'Values': []}
 
     def collect_from_datalake(self, time, config_node=None):
         """
@@ -36,6 +35,7 @@ class Collector:
             :type time: str
             :type config_node: str
         """
+        data_dic = {'Timestamps': [], 'Values': []}
 
         if config_node is None:
             self.__get_meandata(time)
@@ -45,13 +45,13 @@ class Collector:
         temp = self.__raw_data['aggregations']['sensor']["buckets"]
         try:
             for dic in temp:
-                self._data_dic['Timestamps'].append(dic['timestamps'].get('value_as_string'))
-                self._data_dic['Values'].append(dic['data']['value'])
+                data_dic['Timestamps'].append(dic['timestamps'].get('value_as_string'))
+                data_dic['Values'].append(dic['data']['value'])
         except IndexError:
-            self._data_dic['Timestamps'].append(time)
-            self._data_dic['Values'].append(nan)
+            data_dic['Timestamps'].append(time)
+            data_dic['Values'].append(nan)
 
-        return self._data_dic
+        return data_dic
 
     def __get_meandata(self, time):
         """

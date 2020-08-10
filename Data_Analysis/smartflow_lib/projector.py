@@ -10,6 +10,7 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg
 import matplotlib.pyplot as plt
 from flask import Response
 import seaborn as sns
+from matplotlib.ticker import (MultipleLocator, FormatStrFormatter, AutoMinorLocator)
 
 
 class Projector:
@@ -56,7 +57,7 @@ class Projector:
         self.__axis.plot(timetable, self.__Y, '.-',
                          color=sns.xkcd_rgb["royal blue"], label=self.__sensor)
 
-        # Set the number of ticks to display for the x axis
+        """# Set the number of ticks to display for the x axis
         # (take the first and last ticks and every tick with the index as a multiple of 10)
         displayed_ticks = []
         for t in range(len(self.__X)):
@@ -66,7 +67,8 @@ class Projector:
                 displayed_ticks.append(timetable[t])
             elif t == len(self.__X) - 1:
                 displayed_ticks.append(timetable[t])
-        self.__axis.set_xticks(displayed_ticks)
+        self.__axis.set_xticks(displayed_ticks)"""
+        self.__axis.xaxis.set_major_locator(MultipleLocator(10))
 
         # Set the font size and rotation of the x axis ticks
         plt.setp(self.__axis.get_xticklabels(), rotation=45,

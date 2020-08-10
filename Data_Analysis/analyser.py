@@ -126,9 +126,17 @@ class Analyser:
         data_dic['Timestamps'] = temp_dic_mean['Timestamps']
         data_dic['Values'] = temp_dic_mean['Values']
 
-        """temp_dic_node = self.col.collect_from_datalake(time=self.timeframe_list[0], config_node=self.nodes[0])
+        temp_dic_node = self.col.collect_from_datalake(time=self.timeframe_list[0], config_node=self.nodes[0])
         data_dic_node['Timestamps'] = temp_dic_node['Timestamps']
-        data_dic_node[self.nodes[0]] = temp_dic_node['Values']"""
+        data_dic_node[self.nodes[0]] = temp_dic_node['Values']
+        
+        for node in self.nodes[1:]:
+            data_dic_node[node] = []
+            temp_dic_node = self.col.collect_from_datalake(time=self.timeframe_list[0], config_node=node)
+            data_dic_node[node].append(temp_dic_node['Values'])
+            if len(data_dic_node[node]) != 288:
+                while len(data_dic_node[node]) != 288:
+                    data_dic_node[node].append(None)
 
         if len(self.timeframe_list) > 1:
             for time in self.timeframe_list[1:]:
@@ -139,21 +147,21 @@ class Analyser:
                 for k, v in data_dic.items():
                     v.pop()
             
-                """
-                temp_dic_node = self.col.collect_from_datalake(time=time, config_node=self.nodes[0]))
-                data_dic_node['Timestamps'] = temp_dic_node['Timestamps']
-                data_dic_node['self.nodes[0]'] = temp_dic_node['self.nodes[0]']
-
+                temp_dic_node = self.col.collect_from_datalake(time=time, config_node=self.nodes[0])
+                data_dic_node['Timestamps'].append(temp_dic_node['Timestamps'])
+                data_dic_node[self.nodes[0]].append(temp_dic_node['Values'])
                 
                 for node in self.nodes[1:]:
                     temp_dic_node = pd.DataFrame(self.col.collect_from_datalake(time=time, config_node=node))
-                    temp_df[node] = data_dic_node['Values']
+                    data_dic_node[node].append(temp_dic_node['Values'])
+                    if len(data_dic_node[node]) != 288:
+                        while len(data_dic_node[node]) != 288:
+                            data_dic_node[node].append(None)
                 
-                self.node_data = pd.concat([self.node_data, temp_df])"""
+                for k, v in data_dic_node.items():
+                    v.pop()
         
         self.mean_data = pd.DataFrame(data_dic)
-        print("Pandas fonctionne")
-
-        print("\n\n\n\nMEAN DATA")
-        print(self.mean_data)
-        print("\n\n\n\n")
+        self.node_data = pd.DataFrame(data_dic_node)
+        
+        
