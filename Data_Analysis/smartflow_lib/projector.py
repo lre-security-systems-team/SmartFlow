@@ -9,12 +9,13 @@ import io
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 import matplotlib.pyplot as plt
 from flask import Response
-import numpy as np
 import seaborn as sns
+from matplotlib.ticker import (
+    MultipleLocator, FormatStrFormatter, AutoMinorLocator)
 
 
 class Projector:
-    def __init__(self, X, Y, sensor):
+    def __init__(self, X, Y, sensor, timeframe):
 
         # X = timestamps of the sensors' data
         self.__X = X
@@ -25,21 +26,11 @@ class Projector:
         # sensor = the sensors' name as expressed on Kibana
         self.__sensor = sensor
 
+        # timeframe = the time frame for data display
+        self.__timeframe = timeframe
+
         # Create a Figure object and its axes from matplotlib library
         self.__figure, self.__axis = plt.subplots()
-
-        # Get the day on the timestamps, [:10] takes the 9 first characters of the string, corresponding to the day on a timestamp
-        self.__day = self.__X[0][:10]
-
-    # Modify the graph's title depending on the sensors' name
-    @property
-    def __axis_title(self):
-        return self.__axis.set_title(self.__sensor + " sensors' data on the " + self.__day)
-
-    # Modify the Y axis' title depending on the sensor's name
-    @property
-    def __y_label(self):
-        return self.__axis.set_ylabel(self.__sensor + " level")
 
     def _displayAnalyses(self):
         # Set the style of the plot using seaborn style gallery
@@ -47,35 +38,51 @@ class Projector:
         sns.despine()
 
         # Define the title of the graph and the title of the Y axis using axis_title and y_label functions
-        self.__axis_title
-        self.__y_label
+        if len(self.__timeframe) == 1:  # If we display one day
+            self.__axis.set_title(
+                self.__sensor + " sensors' data on the " + self.__timeframe[0])
+        else:  # If we display more than one day
+            self.__axis.set_title(self.__sensor + " sensors' data from " +
+                                  self.__timeframe[0] + " to " + self.__timeframe[-1])
 
-        # Isolate the timetable in the timestamps, [11:-1] allows to select between the 11th and the penultimate characters on the string
+        self.__axis.set_ylabel(self.__sensor + " level")
+
+        # Isolate the timetable in the timestamps, [11:-1] allows to select between the 11th and the penultimate
+        # characters on the string
         timetable = []
         for timestamp in self.__X:
-            timetable.append(timestamp[11:-1])
+            if timestamp is None:
+                timetable.append('NaN')
+            else:
+                timetable.append(timestamp[:16])
 
         # Plot the graph with the timetible in ordinate, the sensor's data in abscissa
         self.__axis.plot(timetable, self.__Y, '.-',
                          color=sns.xkcd_rgb["royal blue"], label=self.__sensor)
 
-        # Set the number of ticks to display for the x axis (take the first and last ticks and every tick with the index as a mutliple of 10)
+        """# Set the number of ticks to display for the x axis
+        # (take the first and last ticks and every tick with the index as a multiple of 10)
         displayed_ticks = []
         for t in range(len(self.__X)):
             if t == 0:
                 displayed_ticks.append(timetable[t])
             elif t % 10 == 0:
                 displayed_ticks.append(timetable[t])
-            elif t == len(self.__X)-1:
+            elif t == len(self.__X) - 1:
                 displayed_ticks.append(timetable[t])
-        self.__axis.set_xticks(displayed_ticks)
+        self.__axis.set_xticks(displayed_ticks)"""
+        self.__axis.xaxis.set_major_locator(MultipleLocator(10))
 
         # Set the font size and rotation of the x axis ticks
         plt.setp(self.__axis.get_xticklabels(), rotation=45,
                  ha="right", rotation_mode="anchor", fontsize=8)
 
         # Name the X axis and add the legends on the graph
-        self.__axis.set_xlabel("Timestamps of " + self.__day)
+        if len(self.__timeframe) == 1:  # If we display one day
+            self.__axis.set_xlabel("Timestamps for " + self.__timeframe[0])
+        else:  # If we display more than one day
+            self.__axis.set_xlabel(
+                "Timestamps for " + self.__timeframe[0] + " to " + self.__timeframe[-1])
         self.__axis.legend()
 
         self.__figure.tight_layout()

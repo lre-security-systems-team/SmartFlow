@@ -1,10 +1,12 @@
 # -*- coding:utf-8 -*-
 
-import smartflow_lib.collector as co
 import smartflow_lib.projector as pr
-import smartflow_lib.forest as fo
 
+import json
 import pandas as pd
+from re import search
+from os import path, listdir
+from datetime import date, timedelta
 
 """Name of each sensor in Kibana
     sensor = "temperature"
@@ -14,50 +16,234 @@ import pandas as pd
     sensor = "sound"
 """
 
+CUR_PATH = path.dirname(__file__)
+PATH_TO_DATA_MEAN = path.join(CUR_PATH, '../data_collect/data/data_mean')
+PATH_TO_TIMEFRAME = path.join(CUR_PATH, '../data_collect/data/timeframe')
+
+PATH_TO_CONFIG = path.join(CUR_PATH, "config.json")
+
+with open(PATH_TO_CONFIG, 'r') as config_file:
+    conf_file = json.load(config_file)
+config_file.close()
+
 
 class Analyser:
-    def __init__(self, sensor, config_nodes, workflow_collector, workflow_forest):
+    def __init__(self, sensor, timeframe, workflow_collector, workflow_forest):
+        """
+        :rtype: Analyser
+        :type sensor: str
+        :type config_nodes: list
+        :type timeframe: str
+        """
         self.sensor = sensor
-        self.nodes = config_nodes
+        self.nodes = conf_file.get("NODES")
+        self.timeframe_str = timeframe
+        self.timeframe_list = []
 
-        self.mean_data = pd.DataFrame({'Timestamps': [], 'Sensors\' data': []})
+        self.mean_data = pd.DataFrame({'Timestamps': [], 'Values': []})
         self.node_data = pd.DataFrame({'Timestamps': [], self.nodes[0]: []})
+        for node in self.nodes[1:]:
+            self.node_data[node] = []
+
+        self.__set_timeframe()
 
         self.col = workflow_collector
         self.iso = workflow_forest
 
-    def _start_analysis(self):
+        self.__update_DataFrames()
+
+    def start_analysis(self):
         pass
 
-    def _display_chart(self, active_sensor):
-        sensor = active_sensor
-        data = pd.DataFrame(self.col._collect_from_datalake())
+    def display_chart(self, sensor):
 
-        X = data['Timestamps']
-        Y = data['Values']
+        x = self.mean_data['Timestamps']
+        y = self.mean_data['Values']
 
-        proj = pr.Projector(X, Y, sensor)
+        proj = pr.Projector(x, y, sensor, self.timeframe_list)
         picture = proj._displayAnalyses()
 
         return picture
 
     def __verify_nodes(self, nodes_list):
-        nodes = nodes_list
-
-        data_dic = self.col._collect_from_datalake(nodes[0])
-        self.node_data['Timestamps'] = data_dic['Timestamps']
-        self.node_data[self.nodes[0]] = data_dic['Values']
-
-        for node in self.nodes[1:]:
-            data_dic = self.col._collect_from_datalake(node)
-            self.node_data[node] = data_dic['Values']
+        pass
 
     def __verify_rules(self):
-        data_dic = self.col._collect_from_datalake()
-        self.mean_data['Timestamps'] = data_dic['Timestamps']
-        self.mean_data['Sensors\' data'] = data_dic['Values']
+        pass
 
     def __isolation_forest(self):
         # call forest._iso_mean()
         # call forest._iso_node()
         pass
+
+    def __set_timeframe(self):
+        path_to_data_check = path.join(PATH_TO_DATA_MEAN, self.sensor)
+
+        list_dir = [folder for folder in listdir(path_to_data_check) if
+                    not path.isfile(path.join(path_to_data_check, folder))]
+        end_str = list_dir[-1]
+
+        # Turning the str type date into datetime format
+        # Useful for iteration later
+        year = int(end_str[:4])
+        month = int(end_str[5:7])
+        day = int(end_str[8:])
+        end_date = date(year=year, month=month, day=day)
+
+        timeframe = []
+        if self.timeframe_str == "day":
+            day_iterator = end_date
+
+        elif self.timeframe_str == "week":
+            day_iterator = end_date - timedelta(days=6)
+
+        elif self.timeframe_str == "month":
+            day_iterator = end_date - timedelta(days=30)
+
+        elif self.timeframe_str == "trimester":
+            day_iterator = end_date - timedelta(days=91)
+
+        elif self.timeframe_str == "semester":
+            day_iterator = end_date - timedelta(days=182)
+
+        elif self.timeframe_str == "year":
+            day_iterator = end_date - timedelta(days=364)
+
+        else:  # set the timeframe to "day" by default
+            day_iterator = end_date
+
+        timeframe.append(str(day_iterator))
+        while day_iterator != end_date:
+            day_iterator += timedelta(days=1)
+            timeframe.append(str(day_iterator))
+
+        self.timeframe_list = timeframe
+
+    def __update_DataFrames(self):
+        path_to_mean_sensor = path.join(PATH_TO_DATA_MEAN, self.sensor)
+
+        if self.timeframe_str == "day":
+            day_list = [f for f in listdir(path_to_mean_sensor) if not path.isfile(
+                path.join(path_to_mean_sensor, f))]
+
+            day_json = [f for f in listdir(path.join(path_to_mean_sensor, day_list[-1]))]
+
+            path_to_json = path.join(path_to_mean_sensor, day_list[-1], day_json[-1])
+            with open(path_to_json, 'r') as data:
+                json_file = json.load(data)
+            data.close()
+
+            temp = json_file['aggregations']['sensor']['buckets']
+
+            my_dict = {'Timestamps': [], 'Values': []}
+            for dic in temp:
+                my_dict['Timestamps'].append(dic['timestamps'].get('value_as_string'))
+                my_dict['Values'].append(dic['data']['value'])
+
+            self.mean_data = pd.DataFrame(my_dict)
+
+        elif self.timeframe_str == "week":
+            path_to_week = path.join(PATH_TO_TIMEFRAME, self.sensor, 'week')
+            file_list = [f for f in listdir(path_to_week)]
+            last_week = file_list[-1]            
+
+            path_to_json = path.join(path_to_week, last_week)
+            with open(path_to_json, 'r') as data:
+                json_file = json.load(data)
+            data.close()
+
+            my_dict = {'Timestamps': [], 'Values': []}
+            for dic in json_file:
+                my_dict['Timestamps'].append(dic['Timestamps'])
+                my_dict['Values'].append(dic['Values'])
+
+            self.mean_data = pd.DataFrame(my_dict)
+
+        elif self.timeframe_str == "month":
+            path_to_month = path.join(PATH_TO_TIMEFRAME, self.sensor, 'month')
+            file_list = [f for f in listdir(path_to_month)]
+            last_month = file_list[-1]
+
+            path_to_json = path.join(path_to_month, last_month)
+            with open(path_to_json, 'r') as data:
+                json_file = json.load(data)
+            data.close()
+
+            my_dict = {'Timestamps': [], 'Values': []}
+            for dic in json_file:
+                my_dict['Timestamps'].append(dic['Timestamps'])
+                my_dict['Values'].append(dic['Values'])
+
+            self.mean_data = pd.DataFrame(my_dict)
+
+        elif self.timeframe_str == "trimester":
+            path_to_trimester = path.join(PATH_TO_TIMEFRAME, self.sensor, 'trimester')
+            file_list = [f for f in listdir(path_to_trimester)]
+            last_trimester = file_list[-1]
+
+            path_to_json = path.join(path_to_trimester, last_trimester)
+            with open(path_to_json, 'r') as data:
+                json_file = json.load(data)
+            data.close()
+
+            my_dict = {'Timestamps': [], 'Values': []}
+            for dic in json_file:
+                my_dict['Timestamps'].append(dic['Timestamps'])
+                my_dict['Values'].append(dic['Values'])
+
+            self.mean_data = pd.DataFrame(my_dict)
+
+        elif self.timeframe_str == "semester":
+            path_to_semester = path.join(PATH_TO_TIMEFRAME, self.sensor, 'semester')
+            file_list = [f for f in listdir(path_to_semester)]
+            last_semester = file_list[-1]
+
+            path_to_json = path.join(path_to_semester, last_semester)
+            with open(path_to_json, 'r') as data:
+                json_file = json.load(data)
+            data.close()
+
+            my_dict = {'Timestamps': [], 'Values': []}
+            for dic in json_file:
+                my_dict['Timestamps'].append(dic['Timestamps'])
+                my_dict['Values'].append(dic['Values'])
+
+            self.mean_data = pd.DataFrame(my_dict)
+
+        elif self.timeframe_str == "year":
+            path_to_year = path.join(PATH_TO_TIMEFRAME, self.sensor, 'year')
+            file_list = [f for f in listdir(path_to_year)]
+            last_year = file_list[-1]
+
+            path_to_json = path.join(path_to_year, last_year)
+            with open(path_to_json, 'r') as data:
+                json_file = json.load(data)
+            data.close()
+
+            my_dict = {'Timestamps': [], 'Values': []}
+            for dic in json_file:
+                my_dict['Timestamps'].append(dic['Timestamps'])
+                my_dict['Values'].append(dic['Values'])
+
+            self.mean_data = pd.DataFrame(my_dict)
+
+        else:  # set the timeframe to "day" by default
+            day_list = [f for f in listdir(path_to_mean_sensor) if not path.isfile(
+                path.join(path_to_mean_sensor, f))]
+
+            day_json = [f for f in listdir(path.join(path_to_mean_sensor, day_list[-1]))]
+
+            path_to_json = path.join(path_to_mean_sensor, day_list[-1], day_json[-1])
+            with open(path_to_json, 'r') as data:
+                json_file = json.load(data)
+            data.close()
+
+            temp = json_file['aggregations']['sensor']['buckets']
+
+            my_dict = {'Timestamps': [], 'Values': []}
+            for dic in temp:
+                my_dict['Timestamps'].append(dic['timestamps'].get('value_as_string'))
+                my_dict['Values'].append(dic['data']['value'])
+
+            self.mean_data = pd.DataFrame(my_dict)
+    

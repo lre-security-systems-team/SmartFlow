@@ -127,3 +127,10 @@ dmypy.json
 
 # Pyre type checker
 .pyre/
+
+# Other stuff:
+.idea
+/shelf/
+/workspace.xml
+shelf/
+workspace.xml

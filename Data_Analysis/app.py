@@ -3,7 +3,21 @@
 import config as cfg
 
 from flask import Flask, render_template, request, redirect
-from flask_sqlalchemy import SQLAlchemy
+
+from os import path
+import importlib.util
+import sys
+
+CUR_PATH = path.dirname(__file__)
+PATH_TO_HARVESTER = path.join(CUR_PATH, '../data_collect/harvester.py')
+
+# Import harvester.py thanks to importlib.util and sys
+spec = importlib.util.spec_from_file_location('harvester', PATH_TO_HARVESTER)
+ha = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = ha
+spec.loader.exec_module(ha)
+
+har = ha.Harvest()
 
 app = Flask(__name__)
 conf = cfg.Config()
@@ -12,8 +26,12 @@ conf = cfg.Config()
 class Webapp:
     def __init__(self):
         self.sensor_list = conf.sensors
-        # Initialise with the first sensor of the list in order to always display the data of a sensor when starting the website
+        # Initialise with the first sensor of the list
+        # in order to always display the data of a sensor when starting the website
         self.active_sensor = self.sensor_list[0]
+        # Initialise with the value 'day'
+        # in order to always display the daily data of a sensor when starting the website
+        self.timeframe = 'day'
 
 
 web = Webapp()
@@ -26,11 +44,15 @@ def index():
 
 @app.route('/dashboard/')
 def dashboard():
-    conf.workflow = web.active_sensor
-    todo_list = conf.workflow
+    har.fetch()
 
-    """for action in todo_list[1:]:
-        action"""
+    conf.workflow_setter(web.active_sensor, web.timeframe)
+
+    """
+    todo_list = conf.workflow
+    for action in todo_list[1:]:
+        action
+    """
 
     return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list)
 
@@ -77,6 +99,15 @@ def pir():
 @app.route('/sound/')
 def sound():
     web.active_sensor = web.sensor_list[4]
+    return redirect("/dashboard/")
+
+
+""" UPDATE THE TIMEFRAME """
+
+
+@app.route('/timeframe/', methods=['POST'])
+def timeframe():
+    web.timeframe = request.form["timeframe"]
     return redirect("/dashboard/")
 
 

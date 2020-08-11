@@ -2,31 +2,24 @@
 
 """ Extract iBat sensors data from Elasticsearch indices """
 
-from elasticsearch import Elasticsearch
-import urllib3
-import pandas as pd
+import json
+from os import path
+from numpy import nan
 
-"""Name of each sensor in Kibana
-        sensor = "temperature"
-        sensor = "humidity"
-        sensor = "light"
-        sensor = "pir"
-        sensor = "sound"
-    """
+# Set different useful paths
+cur_path = path.dirname(__file__)
+path_to_data_mean_directory = path.join(
+    cur_path, "../../data_collect/data/data_mean")
+path_to_data_nodes_directory = path.join(
+    cur_path, "../../data_collect/data/data_nodes")
 
 
 class Collector:
-    def __init__(self, sensor, id_server=pd.Series({'SERVER': None, 'LOGIN': None, 'PASSWORD': None})):
-        self.__server = id_server['SERVER']
-        self.__login = id_server['LOGIN']
-        self.__password = id_server['PASSWORD']
-
-        self.sensor = sensor
-
+    def __init__(self, sensor):
+        self.__sensor = sensor
         self.__raw_data = {}
-        self._data_dic = {}
 
-    def _collect_from_datalake(self, config_node=None):
+    def collect_from_datalake(self, time, config_node=None):
         """
         sensor: argument to select which kind of sensor is in the query
 
@@ -40,136 +33,51 @@ class Collector:
             call __get_nodedata()
         else:
             call __get_meandata()
-        """
 
-        if config_node != None:
-            query = self.__get_nodedata(config_node)
+            :type time: str
+            :type config_node: str
+        """
+        data_dic = {'Timestamps': [], 'Values': []}
+
+        if config_node is None:
+            self.__get_meandata(time)
         else:
-            query = self.__get_meandata
+            self.__get_nodedata(config_node, time)
 
-        # Disable warning for self-signed certificats
-        urllib3.disable_warnings()
-
-        # Connect to Elasticsearch cluster
+        temp = self.__raw_data['aggregations']['sensor']["buckets"]
         try:
-            es = Elasticsearch(
-                [self.__server],
-                http_auth=(self.__login, self.__password),
-                port=8443,
-                use_ssl=True,
-                verify_certs=False
-            )
-            print("Connected", es.info())
-        except Exception as ex:
-            print("Error:", ex)
+            for dic in temp:
+                data_dic['Timestamps'].append(
+                    dic['timestamps'].get('value_as_string'))
+                data_dic['Values'].append(dic['data']['value'])
+        except IndexError:
+            data_dic['Timestamps'].append(time)
+            data_dic['Values'].append(nan)
 
-        # Search request
-        self.__raw_data = es.search(index="ibat-*", body=query, size=0)
+        return data_dic
 
-        # Isolating the sensor's data in a dictionary
-        temp = self.__raw_data['aggregations']['sensor']['buckets']
-        self._data_dic = {'Timestamps': [], 'Values': []}
-
-        for dic in temp:
-            self._data_dic['Timestamps'].append(
-                dic['timestamps'].get('value_as_string'))
-            self._data_dic['Values'].append(dic['data']['value'])
-
-        print("\n")
-        return self._data_dic  # return the dictionary
-
-    @property
-    def __get_meandata(self):
-        """query_mean
-        Query to get the data of a sensor in a daily frame
-        Take the mean value of the data in a 5min interval on every nodes
-        Do a mean value of every nodes"""
-
-        query_mean = {
-            "size": 0,
-            "query": {
-                "bool": {
-                    "filter": [
-                        {
-                            "range": {
-                                "@timestamp": {
-                                    "gte": "now-1d/d",
-                                    "lte": "now/d"
-                                }
-                            }
-                        }]
-                }
-            },
-            "aggs": {
-                "sensor": {
-                    "date_histogram": {
-                        "interval": "5m",
-                        "field": "@timestamp",
-                        "min_doc_count": 0,
-                        "format": "epoch_millis"
-                    },
-                    "aggs": {
-                        "timestamps": {
-                            "avg": {"field": "@timestamp"}
-                        },
-                        "data": {
-                            "avg": {"field": self.sensor}
-                        }
-                    }
-                }
-            }
-        }
-        return query_mean
-
-    @property
-    def __get_nodedata(self, config_node):
-        """query_node
-        Query to get the data of a sensor in a daily frame
-        Take the mean value of the data in a 5min interval on a specific node
+    def __get_meandata(self, time):
         """
+        Method to retrieve data from one type of sensor over one day
+        """
+        json_name = time + '_' + str(self.__sensor) + '.json'
+        path_to_json = path.join(
+            path_to_data_mean_directory, self.__sensor, time, json_name)
 
-        query_node = {
-            "size": 0,
-            "query": {
-                "bool": {
-                    "filter": [
-                        {
-                            "range": {
-                                "@timestamp": {
-                                    "gte": "now-1d/d",
-                                    "lte": "now/d"
-                                }
-                            }
-                        },
-                        {
-                            "query_string": {
-                                "analyze_wildcard": True,
-                                "query": config_node
-                            }
-                        }]
-                }
-            },
-            "aggs": {
-                "sensor": {
-                    "date_histogram": {
-                        "interval": "5m",
-                        "field": "@timestamp",
-                        "min_doc_count": 0,
-                        "format": "epoch_millis"
-                    },
-                    "aggs": {
-                        "timestamps": {
-                            "avg": {"field": "@timestamp"}
-                        },
-                        "data": {
-                            "avg": {"field": self.sensor}
-                        }
-                    }
-                }
-            }
-        }
-        return query_node
+        with open(path_to_json, 'r') as data_json:
+            self.__raw_data = json.load(data_json)
+        data_json.close()
 
+    def __get_nodedata(self, config_node, time):
+        """
+        Method to retrieve sensor type data from a node over one day
+        """
+        json_name = time + '_' + \
+            str(self.__sensor) + '_' + \
+            str(config_node[7:15]) + str(config_node[17:-1]) + '.json'
+        path_to_json = path.join(
+            path_to_data_nodes_directory, self.__sensor, time, json_name)
 
-if __name__ == '__main__':
-    col = Collector()
+        with open(path_to_json, 'r') as data_json:
+            self.__raw_data = json.load(data_json)
+        data_json.close()
