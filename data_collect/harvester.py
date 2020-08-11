@@ -326,10 +326,15 @@ class Harvest:
                 temp_df = DataFrame(daily_data_mean)
                 week = concat([week, temp_df], ignore_index=True)
 
+            path_to_week = path.join(path_to_timeframe, 'week')
+            if not path.exists(path_to_week):
+                makedirs(path_to_week) 
+
             json_name = 'week_' + \
                 list_dir_mean[len_list_mean-7] + \
                 '_to_' + list_dir_mean[-1] + '.json'
-            path_to_dump = path.join(path_to_timeframe, json_name)
+            path_to_dump = path.join(path_to_week, json_name)
+           
             week.to_json(path_to_dump, orient='records')
 
             # Create a month.json
@@ -355,10 +360,14 @@ class Harvest:
 
                 month = concat([month, temp_df], ignore_index=True)
 
+            path_to_month = path.join(path_to_timeframe, 'month')
+            if not path.exists(path_to_month):
+                makedirs(path_to_month)
+
             json_name = 'month_' + \
                 list_dir_mean[len_list_mean-31] + \
                 '_to_' + list_dir_mean[-1] + '.json'
-            path_to_dump = path.join(path_to_timeframe, json_name)
+            path_to_dump = path.join(path_to_month, json_name)
             month.to_json(path_to_dump, orient='records')
 
             # Create a trimester.json
@@ -384,10 +393,14 @@ class Harvest:
 
                 trimester = concat([trimester, temp_df], ignore_index=True)
 
+            path_to_trimester = path.join(path_to_timeframe, 'trimester')
+            if not path.exists(path_to_trimester):
+                makedirs(path_to_trimester)
+
             json_name = 'trimester_' + \
                 list_dir_mean[len_list_mean-92] + \
                 '_to_' + list_dir_mean[-1] + '.json'
-            path_to_dump = path.join(path_to_timeframe, json_name)
+            path_to_dump = path.join(path_to_trimester, json_name)
             trimester.to_json(path_to_dump, orient='records')
 
             # Create a semester.json
@@ -413,10 +426,14 @@ class Harvest:
 
                 semester = concat([semester, temp_df], ignore_index=True)
 
+            path_to_semester = path.join(path_to_timeframe, 'semester')
+            if not path.exists(path_to_semester):
+                makedirs(path_to_semester)
+
             json_name = 'semester_' + \
                 list_dir_mean[len_list_mean-183] + \
                 '_to_' + list_dir_mean[-1] + '.json'
-            path_to_dump = path.join(path_to_timeframe, json_name)
+            path_to_dump = path.join(path_to_semester, json_name)
             semester.to_json(path_to_dump, orient='records')
 
             # Create a year.json
@@ -442,10 +459,14 @@ class Harvest:
 
                 year = concat([year, temp_df], ignore_index=True)
 
+            path_to_year = path.join(path_to_timeframe, 'year')
+            if not path.exists(path_to_year):
+                makedirs(path_to_year)
+
             json_name = 'year_' + \
                 list_dir_mean[len_list_mean-365] + \
                 '_to_' + list_dir_mean[-1] + '.json'
-            path_to_dump = path.join(path_to_timeframe, json_name)
+            path_to_dump = path.join(path_to_year, json_name)
             year.to_json(path_to_dump, orient='records')
 
 
