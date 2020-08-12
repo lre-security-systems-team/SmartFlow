@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 from flask import Response
 import seaborn as sns
 from matplotlib.ticker import (
-    MultipleLocator, FormatStrFormatter, AutoMinorLocator)
+    MultipleLocator, FormatStrFormatter, AutoMinorLocator, StrMethodFormatter)
 
 
 class Projector:
@@ -54,24 +54,26 @@ class Projector:
             if timestamp is None:
                 timetable.append('NaN')
             else:
-                timetable.append(timestamp[:16])
+                if len(self.__timeframe) == 1:  # If we display one day
+                    timetable.append(timestamp[11:16])
+                else:
+                    timetable.append(timestamp[:16])
 
         # Plot the graph with the timetible in ordinate, the sensor's data in abscissa
         self.__axis.plot(timetable, self.__Y, '.-',
                          color=sns.xkcd_rgb["royal blue"], label=self.__sensor)
 
-        """# Set the number of ticks to display for the x axis
+        # Set the number of ticks to display for the x axis
         # (take the first and last ticks and every tick with the index as a multiple of 10)
         displayed_ticks = []
         for t in range(len(self.__X)):
             if t == 0:
                 displayed_ticks.append(timetable[t])
-            elif t % 10 == 0:
+            elif t % 12 == 0:
                 displayed_ticks.append(timetable[t])
             elif t == len(self.__X) - 1:
                 displayed_ticks.append(timetable[t])
-        self.__axis.set_xticks(displayed_ticks)"""
-        self.__axis.xaxis.set_major_locator(MultipleLocator(10))
+        self.__axis.set_xticks(displayed_ticks)
 
         # Set the font size and rotation of the x axis ticks
         plt.setp(self.__axis.get_xticklabels(), rotation=45,
