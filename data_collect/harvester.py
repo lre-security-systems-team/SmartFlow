@@ -5,7 +5,7 @@
 import json
 import urllib3
 from numpy import nan
-from pandas import DataFrame, concat
+from pandas import DataFrame, Series, concat
 from os import path, makedirs, listdir
 from datetime import date, timedelta
 from elasticsearch import Elasticsearch
@@ -122,15 +122,20 @@ class Harvest:
 
                         # Create the json file to save the daily data of a sensor type
                         # of a specific node
-                        json_name = gte[:10] + "_" + str(sensor) + '_' + str(
-                            node[7:15]) + str(node[17:-1]) + '.json'
+                        if self.__nodes.index(node) <= 0 and self.__nodes.index(node) < 9:
+                            json_name = gte[:10] + "_" + str(sensor) + '_' + str(
+                                node[7:15]) + '0' + str(node[17:-1]) + '.json'
+                        else:
+                            json_name = gte[:10] + "_" + str(sensor) + '_' + str(
+                                node[7:15]) + str(node[17:-1]) + '.json'
+
                         path_to_json = path.join(
                             path_to_node_directory, json_name)
                         with open(path_to_json, 'w') as node_json:
                             json.dump(raw_node, node_json, indent=4)
                         node_json.close()
 
-            self.__timeframe()
+            self.__timeframe_mean()
 
     def __day_check(self):
         """
@@ -285,10 +290,11 @@ class Harvest:
         }
         return query_node
 
-    def __timeframe(self):
+    def __timeframe_mean(self):
         for sensor in self.__sensors:
             # If needed, create the folders to save the json file
-            path_to_timeframe = path.join(CUR_PATH, "data/timeframe", sensor)
+            path_to_timeframe = path.join(
+                CUR_PATH, "data/timeframe/mean", sensor)
             if not path.exists(path_to_timeframe):
                 makedirs(path_to_timeframe)
 
@@ -324,13 +330,13 @@ class Harvest:
 
             path_to_week = path.join(path_to_timeframe, 'week')
             if not path.exists(path_to_week):
-                makedirs(path_to_week) 
+                makedirs(path_to_week)
 
             json_name = 'week_' + \
                 list_dir_mean[len_list_mean-7] + \
                 '_to_' + list_dir_mean[-1] + '.json'
             path_to_dump = path.join(path_to_week, json_name)
-           
+
             with open(path_to_dump, 'w') as week_json:
                 json.dump(week, week_json, indent=4)
             week_json.close()
@@ -458,10 +464,285 @@ class Harvest:
                 list_dir_mean[len_list_mean-365] + \
                 '_to_' + list_dir_mean[-1] + '.json'
             path_to_dump = path.join(path_to_year, json_name)
-            
+
             with open(path_to_dump, 'w') as year_json:
                 json.dump(year, year_json, indent=4)
             year_json.close()
+
+    def __timeframe_nodes(self):
+        for sensor in self.__sensors:
+            # If needed, create the folders to save the json file
+            path_to_timeframe = path.join(
+                CUR_PATH, "data/timeframe/nodes", sensor)
+            if not path.exists(path_to_timeframe):
+                makedirs(path_to_timeframe)
+
+            week_nodes = DataFrame()
+            month_nodes = DataFrame()
+            trimester_nodes = DataFrame()
+            semester_nodes = DataFrame()
+            year_nodes = DataFrame()
+
+            path_to_sensor_nodes = path.join(PATH_TO_DATA_NODES, sensor)
+            list_dir_nodes = [folder for folder in listdir(
+                path_to_sensor_nodes) if not path.isfile(path.join(path_to_sensor_nodes, folder))]
+            len_list_nodes = len(list_dir_nodes)
+
+            # ------ Create a week.json ------
+            for folder in list_dir_nodes[len_list_nodes-7:]:
+                path_to_folder = path.join(path_to_sensor_nodes, folder)
+                json_list = [j for j in listdir(path_to_folder)]
+
+                path_to_node_1 = path.join(path_to_folder, json_list[0])
+                with open(path_to_node_1, 'r') as data_node_1:
+                    data_nodes_1_raw = json.load(data_node_1)
+                data_node_1.close()
+
+                buckets = data_nodes_1_raw['aggregations']['sensor']['buckets']
+                dict_node = {'Timestamps': [], self.__nodes[0]: []}
+                try:
+                    for dic in buckets:
+                        dict_node['Timestamps'].append(
+                            dic['timestamps'].get('value_as_string'))
+                        dict_node[self.__nodes[0]].append(dic['data']['value'])
+                except IndexError:
+                    dict_node['Timestamps'].append(folder)
+                    dict_node[self.__nodes[0]].append(nan)
+                day_nodes = DataFrame(dict_node)
+
+                for node in self.__nodes[1:]:
+                    path_to_node = path.join(
+                        path_to_folder, json_list[self.__nodes.index(node)])
+
+                    with open(path_to_node) as node_json:
+                        data_nodes_raw = json.load(node_json)
+                    node_json.close()
+
+                    buckets = data_nodes_raw['aggregations']['sensor']['buckets']
+                    sr = pd.Series([], name=node, dtype=float)
+                    for dic in buckets:
+                        sr.loc[buckets.index(dic)] = dic['data']['value']
+
+                    day_nodes.insert(loc=len(day_nodes.columns),
+                                     column=sr.name, value=sr)
+
+                week_nodes = concat([week_nodes, day_nodes])
+
+            path_to_week = path.join(path_to_timeframe, 'week')
+            if not path.exists(path_to_week):
+                makedirs(path_to_week)
+
+            json_name = 'nodes_week_' + \
+                list_dir_nodes[len_list_nodes-7] + \
+                '_to_' + list_dir_nodes[-1] + '.json'
+            path_to_dump = path.join(path_to_week, json_name)
+
+            week_nodes.to_json(path_to_dump, orient='columns')
+
+            # ------ Create a month.json ------
+            for folder in list_dir_nodes[len_list_nodes-31:]:
+                path_to_folder = path.join(path_to_sensor_nodes, folder)
+                json_list = [j for j in listdir(path_to_folder)]
+
+                path_to_node_1 = path.join(path_to_folder, json_list[0])
+                with open(path_to_node_1, 'r') as data_node_1:
+                    data_nodes_1_raw = json.load(data_node_1)
+                data_node_1.close()
+
+                buckets = data_nodes_1_raw['aggregations']['sensor']['buckets']
+                dict_node = {'Timestamps': [], self.__nodes[0]: []}
+                try:
+                    for dic in buckets:
+                        dict_node['Timestamps'].append(
+                            dic['timestamps'].get('value_as_string'))
+                        dict_node[self.__nodes[0]].append(dic['data']['value'])
+                except IndexError:
+                    dict_node['Timestamps'].append(folder)
+                    dict_node[self.__nodes[0]].append(nan)
+                day_nodes = DataFrame(dict_node)
+
+                for node in self.__nodes[1:]:
+                    path_to_node = path.join(
+                        path_to_folder, json_list[self.__nodes.index(node)])
+
+                    with open(path_to_node) as node_json:
+                        data_nodes_raw = json.load(node_json)
+                    node_json.close()
+
+                    buckets = data_nodes_raw['aggregations']['sensor']['buckets']
+                    sr = pd.Series([], name=node, dtype=float)
+                    for dic in buckets:
+                        sr.loc[buckets.index(dic)] = dic['data']['value']
+
+                    day_nodes.insert(loc=len(day_nodes.columns),
+                                     column=sr.name, value=sr)
+
+                month_nodes = concat([month_nodes, day_nodes])
+
+            path_to_month = path.join(path_to_timeframe, 'month')
+            if not path.exists(path_to_month):
+                makedirs(path_to_month)
+
+            json_name = 'nodes_month_' + \
+                list_dir_nodes[len_list_nodes-31] + \
+                '_to_' + list_dir_nodes[-1] + '.json'
+            path_to_dump = path.join(path_to_month, json_name)
+
+            month_nodes.to_json(path_to_dump, orient='columns')
+
+            # ------ Create a trimester.json ------
+            for folder in list_dir_nodes[len_list_nodes-92:]:
+                path_to_folder = path.join(path_to_sensor_nodes, folder)
+                json_list = [j for j in listdir(path_to_folder)]
+
+                path_to_node_1 = path.join(path_to_folder, json_list[0])
+                with open(path_to_node_1, 'r') as data_node_1:
+                    data_nodes_1_raw = json.load(data_node_1)
+                data_node_1.close()
+
+                buckets = data_nodes_1_raw['aggregations']['sensor']['buckets']
+                dict_node = {'Timestamps': [], self.__nodes[0]: []}
+                try:
+                    for dic in buckets:
+                        dict_node['Timestamps'].append(
+                            dic['timestamps'].get('value_as_string'))
+                        dict_node[self.__nodes[0]].append(dic['data']['value'])
+                except IndexError:
+                    dict_node['Timestamps'].append(folder)
+                    dict_node[self.__nodes[0]].append(nan)
+                day_nodes = DataFrame(dict_node)
+
+                for node in self.__nodes[1:]:
+                    path_to_node = path.join(
+                        path_to_folder, json_list[self.__nodes.index(node)])
+
+                    with open(path_to_node) as node_json:
+                        data_nodes_raw = json.load(node_json)
+                    node_json.close()
+
+                    buckets = data_nodes_raw['aggregations']['sensor']['buckets']
+                    sr = pd.Series([], name=node, dtype=float)
+                    for dic in buckets:
+                        sr.loc[buckets.index(dic)] = dic['data']['value']
+
+                    day_nodes.insert(loc=len(day_nodes.columns),
+                                     column=sr.name, value=sr)
+
+                trimester_nodes = concat([trimester_nodes, day_nodes])
+
+            path_to_trimester = path.join(path_to_timeframe, 'trimester')
+            if not path.exists(path_to_trimester):
+                makedirs(path_to_trimester)
+
+            json_name = 'nodes_trimester_' + \
+                list_dir_nodes[len_list_nodes-92] + \
+                '_to_' + list_dir_nodes[-1] + '.json'
+            path_to_dump = path.join(path_to_trimester, json_name)
+
+            trimester_nodes.to_json(path_to_dump, orient='columns')
+
+            # ------ Create a semester.json ------
+            for folder in list_dir_nodes[len_list_nodes-183:]:
+                path_to_folder = path.join(path_to_sensor_nodes, folder)
+                json_list = [j for j in listdir(path_to_folder)]
+
+                path_to_node_1 = path.join(path_to_folder, json_list[0])
+                with open(path_to_node_1, 'r') as data_node_1:
+                    data_nodes_1_raw = json.load(data_node_1)
+                data_node_1.close()
+
+                buckets = data_nodes_1_raw['aggregations']['sensor']['buckets']
+                dict_node = {'Timestamps': [], self.__nodes[0]: []}
+                try:
+                    for dic in buckets:
+                        dict_node['Timestamps'].append(
+                            dic['timestamps'].get('value_as_string'))
+                        dict_node[self.__nodes[0]].append(dic['data']['value'])
+                except IndexError:
+                    dict_node['Timestamps'].append(folder)
+                    dict_node[self.__nodes[0]].append(nan)
+                day_nodes = DataFrame(dict_node)
+
+                for node in self.__nodes[1:]:
+                    path_to_node = path.join(
+                        path_to_folder, json_list[self.__nodes.index(node)])
+
+                    with open(path_to_node) as node_json:
+                        data_nodes_raw = json.load(node_json)
+                    node_json.close()
+
+                    buckets = data_nodes_raw['aggregations']['sensor']['buckets']
+                    sr = pd.Series([], name=node, dtype=float)
+                    for dic in buckets:
+                        sr.loc[buckets.index(dic)] = dic['data']['value']
+
+                    day_nodes.insert(loc=len(day_nodes.columns),
+                                     column=sr.name, value=sr)
+
+                semester_nodes = concat([semester_nodes, day_nodes])
+
+            path_to_semester = path.join(path_to_timeframe, 'semester')
+            if not path.exists(path_to_semester):
+                makedirs(path_to_semester)
+
+            json_name = 'nodes_semester_' + \
+                list_dir_nodes[len_list_nodes-183] + \
+                '_to_' + list_dir_nodes[-1] + '.json'
+            path_to_dump = path.join(path_to_semester, json_name)
+
+            semester_nodes.to_json(path_to_dump, orient='columns')
+
+            # ------ Create a year.json ------
+            for folder in list_dir_nodes[len_list_nodes-365:]:
+                path_to_folder = path.join(path_to_sensor_nodes, folder)
+                json_list = [j for j in listdir(path_to_folder)]
+
+                path_to_node_1 = path.join(path_to_folder, json_list[0])
+                with open(path_to_node_1, 'r') as data_node_1:
+                    data_nodes_1_raw = json.load(data_node_1)
+                data_node_1.close()
+
+                buckets = data_nodes_1_raw['aggregations']['sensor']['buckets']
+                dict_node = {'Timestamps': [], self.__nodes[0]: []}
+                try:
+                    for dic in buckets:
+                        dict_node['Timestamps'].append(
+                            dic['timestamps'].get('value_as_string'))
+                        dict_node[self.__nodes[0]].append(dic['data']['value'])
+                except IndexError:
+                    dict_node['Timestamps'].append(folder)
+                    dict_node[self.__nodes[0]].append(nan)
+                day_nodes = DataFrame(dict_node)
+
+                for node in self.__nodes[1:]:
+                    path_to_node = path.join(
+                        path_to_folder, json_list[self.__nodes.index(node)])
+
+                    with open(path_to_node) as node_json:
+                        data_nodes_raw = json.load(node_json)
+                    node_json.close()
+
+                    buckets = data_nodes_raw['aggregations']['sensor']['buckets']
+                    sr = pd.Series([], name=node, dtype=float)
+                    for dic in buckets:
+                        sr.loc[buckets.index(dic)] = dic['data']['value']
+
+                    day_nodes.insert(loc=len(day_nodes.columns),
+                                     column=sr.name, value=sr)
+
+                year_nodes = concat([year_nodes, day_nodes])
+
+            path_to_year = path.join(path_to_timeframe, 'year')
+            if not path.exists(path_to_year):
+                makedirs(path_to_year)
+
+            json_name = 'nodes_year_' + \
+                list_dir_nodes[len_list_nodes-365] + \
+                '_to_' + list_dir_nodes[-1] + '.json'
+            path_to_dump = path.join(path_to_year, json_name)
+
+            year_nodes.to_json(path_to_dump, orient='columns')
+
 
 if __name__ == '__main__':
     ha = Harvest()

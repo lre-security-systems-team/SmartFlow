@@ -5,8 +5,8 @@ import smartflow_lib.projector as pr
 import json
 import pandas as pd
 from re import search
-from os import path, listdir
 from datetime import date, timedelta
+from os import path, listdir, makedirs
 
 """Name of each sensor in Kibana
     sensor = "temperature"
@@ -53,7 +53,16 @@ class Analyser:
         self.__update_DataFrames()
 
     def start_analysis(self):
-        pass
+        self.__verify_nodes
+        self.__verify_rules
+        anomaly = self.iso.iso_mean(self.mean_data)
+
+        path_to_anomaly = path.join(CUR_PATH, 'results', 'isolation_forest', self.sensor, self.timeframe_str)
+        if not path.exists(path_to_anomaly):
+            makedirs(path_to_anomaly)
+
+        json_name = 'isolation_forest_mean.json'
+        anomaly.to_json(path_or_buf=path.join(path_to_anomaly, json_name), orient='columns')
 
     def display_chart(self, sensor):
 
@@ -62,28 +71,28 @@ class Analyser:
             y = self.mean_data['Values']
 
         elif self.timeframe_str == 'week':
-            x = self.mean_data['Timestamps'].iloc[self.mean_data.index%6 == 0]
-            y = self.mean_data['Values'].iloc[self.mean_data.index%6 == 0]
+            x = self.mean_data['Timestamps'].iloc[self.mean_data.index % 6 == 0]
+            y = self.mean_data['Values'].iloc[self.mean_data.index % 6 == 0]
 
         elif self.timeframe_str == 'month':
-            x = self.mean_data['Timestamps'].iloc[self.mean_data.index%31 == 0]
-            y = self.mean_data['Values'].iloc[self.mean_data.index%31 == 0]
+            x = self.mean_data['Timestamps'].iloc[self.mean_data.index % 31 == 0]
+            y = self.mean_data['Values'].iloc[self.mean_data.index % 31 == 0]
 
         elif self.timeframe_str == 'trimester':
-            x = self.mean_data['Timestamps'].iloc[self.mean_data.index%92 == 0]
-            y = self.mean_data['Values'].iloc[self.mean_data.index%92 == 0]
+            x = self.mean_data['Timestamps'].iloc[self.mean_data.index % 92 == 0]
+            y = self.mean_data['Values'].iloc[self.mean_data.index % 92 == 0]
 
         elif self.timeframe_str == 'semester':
-            x = self.mean_data['Timestamps'].iloc[self.mean_data.index%183 == 0]
-            y = self.mean_data['Values'].iloc[self.mean_data.index%183 == 0]
+            x = self.mean_data['Timestamps'].iloc[self.mean_data.index % 183 == 0]
+            y = self.mean_data['Values'].iloc[self.mean_data.index % 183 == 0]
 
         elif self.timeframe_str == 'year':
-            x = self.mean_data['Timestamps'].iloc[self.mean_data.index%364 == 0]
-            y = self.mean_data['Values'].iloc[self.mean_data.index%364 == 0]
+            x = self.mean_data['Timestamps'].iloc[self.mean_data.index % 364 == 0]
+            y = self.mean_data['Values'].iloc[self.mean_data.index % 364 == 0]
 
         else:
             x = self.mean_data['Timestamps']
-            y = self.mean_data['Values']            
+            y = self.mean_data['Values']
 
         proj = pr.Projector(x, y, sensor, self.timeframe_list)
         picture = proj._displayAnalyses()
@@ -94,11 +103,6 @@ class Analyser:
         pass
 
     def __verify_rules(self):
-        pass
-
-    def __isolation_forest(self):
-        # call forest._iso_mean()
-        # call forest._iso_node()
         pass
 
     def __set_timeframe(self):
@@ -151,9 +155,11 @@ class Analyser:
             day_list = [f for f in listdir(path_to_mean_sensor) if not path.isfile(
                 path.join(path_to_mean_sensor, f))]
 
-            day_json = [f for f in listdir(path.join(path_to_mean_sensor, day_list[-1]))]
+            day_json = [f for f in listdir(
+                path.join(path_to_mean_sensor, day_list[-1]))]
 
-            path_to_json = path.join(path_to_mean_sensor, day_list[-1], day_json[-1])
+            path_to_json = path.join(
+                path_to_mean_sensor, day_list[-1], day_json[-1])
             with open(path_to_json, 'r') as data:
                 json_file = json.load(data)
             data.close()
@@ -162,15 +168,16 @@ class Analyser:
 
             my_dict = {'Timestamps': [], 'Values': []}
             for dic in temp:
-                my_dict['Timestamps'].append(dic['timestamps'].get('value_as_string'))
+                my_dict['Timestamps'].append(
+                    dic['timestamps'].get('value_as_string'))
                 my_dict['Values'].append(dic['data']['value'])
 
             self.mean_data = pd.DataFrame(my_dict)
 
         elif self.timeframe_str == "week":
-            path_to_week = path.join(PATH_TO_TIMEFRAME, self.sensor, 'week')
+            path_to_week = path.join(PATH_TO_TIMEFRAME, 'mean', self.sensor, 'week')
             file_list = [f for f in listdir(path_to_week)]
-            last_week = file_list[-1]            
+            last_week = file_list[-1]
 
             path_to_json = path.join(path_to_week, last_week)
             with open(path_to_json, 'r') as data:
@@ -180,7 +187,7 @@ class Analyser:
             self.mean_data = pd.DataFrame(json_file)
 
         elif self.timeframe_str == "month":
-            path_to_month = path.join(PATH_TO_TIMEFRAME, self.sensor, 'month')
+            path_to_month = path.join(PATH_TO_TIMEFRAME, 'mean', self.sensor, 'month')
             file_list = [f for f in listdir(path_to_month)]
             last_month = file_list[-1]
 
@@ -192,7 +199,8 @@ class Analyser:
             self.mean_data = pd.DataFrame(json_file)
 
         elif self.timeframe_str == "trimester":
-            path_to_trimester = path.join(PATH_TO_TIMEFRAME, self.sensor, 'trimester')
+            path_to_trimester = path.join(
+                PATH_TO_TIMEFRAME, 'mean', self.sensor, 'trimester')
             file_list = [f for f in listdir(path_to_trimester)]
             last_trimester = file_list[-1]
 
@@ -204,7 +212,8 @@ class Analyser:
             self.mean_data = pd.DataFrame(json_file)
 
         elif self.timeframe_str == "semester":
-            path_to_semester = path.join(PATH_TO_TIMEFRAME, self.sensor, 'semester')
+            path_to_semester = path.join(
+                PATH_TO_TIMEFRAME, 'mean', self.sensor, 'semester')
             file_list = [f for f in listdir(path_to_semester)]
             last_semester = file_list[-1]
 
@@ -216,7 +225,7 @@ class Analyser:
             self.mean_data = pd.DataFrame(json_file)
 
         elif self.timeframe_str == "year":
-            path_to_year = path.join(PATH_TO_TIMEFRAME, self.sensor, 'year')
+            path_to_year = path.join(PATH_TO_TIMEFRAME, 'mean', self.sensor, 'year')
             file_list = [f for f in listdir(path_to_year)]
             last_year = file_list[-1]
 
@@ -231,9 +240,11 @@ class Analyser:
             day_list = [f for f in listdir(path_to_mean_sensor) if not path.isfile(
                 path.join(path_to_mean_sensor, f))]
 
-            day_json = [f for f in listdir(path.join(path_to_mean_sensor, day_list[-1]))]
+            day_json = [f for f in listdir(
+                path.join(path_to_mean_sensor, day_list[-1]))]
 
-            path_to_json = path.join(path_to_mean_sensor, day_list[-1], day_json[-1])
+            path_to_json = path.join(
+                path_to_mean_sensor, day_list[-1], day_json[-1])
             with open(path_to_json, 'r') as data:
                 json_file = json.load(data)
             data.close()
@@ -242,8 +253,8 @@ class Analyser:
 
             my_dict = {'Timestamps': [], 'Values': []}
             for dic in temp:
-                my_dict['Timestamps'].append(dic['timestamps'].get('value_as_string'))
+                my_dict['Timestamps'].append(
+                    dic['timestamps'].get('value_as_string'))
                 my_dict['Values'].append(dic['data']['value'])
 
             self.mean_data = pd.DataFrame(my_dict)
-    

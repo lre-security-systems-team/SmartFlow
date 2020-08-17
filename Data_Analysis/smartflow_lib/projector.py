@@ -10,8 +10,6 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg
 import matplotlib.pyplot as plt
 from flask import Response
 import seaborn as sns
-from matplotlib.ticker import (
-    MultipleLocator, FormatStrFormatter, AutoMinorLocator, StrMethodFormatter)
 
 
 class Projector:

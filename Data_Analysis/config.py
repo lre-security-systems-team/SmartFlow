@@ -78,7 +78,7 @@ class Config:
         """
 
         col = co.Collector(sensor)
-        iso_fo = fo.Forest()
+        iso_fo = fo.Forest(n_estimators=200, max_samples='auto', contamination=0.11)
         ana = an.Analyser(sensor, timeframe, col, iso_fo)
 
         self._workflow = [

@@ -9,6 +9,13 @@
         left: 400px;
     }
 </style>
+
+<style>
+    .anomaly {
+        position: relative;
+        bottom: 575px;
+    }
+</style>
 {% endblock %}
 
 
@@ -52,20 +59,11 @@
     <img src="/data.png" alt={{sensor_plot}} height="700">
 </div>
 
-
+<div class="anomaly">
+    <a class='btn btn-success' href='/forest/'>Isolation Forest</a>
+    <br><br>
+    {% for table in tables %}
+                {{ table|safe }}
+    {% endfor %}
+</div>
 {% endblock %}
-
-<!--
-        <div class="btn-group-vertical" role="group" aria-label="Group of buttons">
-            <a type="button" class="btn btn-primary" href="/temperature/">Temperature sensors</a>
-            <br><br>
-            <a type="button" class="btn btn-primary" href="/humidity/">Humidity sensors</a>
-            <br><br>
-            <a type="button" class="btn btn-primary" href="/light/">Light sensors</a>
-            <br><br>
-            <a type="button" class="btn btn-primary" href="/sound/">Sound sensors</a>
-            <br><br>
-            <a type="button" class="btn btn-primary" href="/pir/">Presence sensors</a>
-            <br><br>
-        </div>
--->

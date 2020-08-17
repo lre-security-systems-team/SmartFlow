@@ -4,6 +4,7 @@ import config as cfg
 
 from flask import Flask, render_template, request, redirect
 
+import pandas as pd
 from os import path
 import importlib.util
 import sys
@@ -32,6 +33,7 @@ class Webapp:
         # Initialise with the value 'day'
         # in order to always display the daily data of a sensor when starting the website
         self.timeframe = 'day'
+        self.df = pd.DataFrame()
 
 
 web = Webapp()
@@ -44,7 +46,7 @@ def index():
 
 @app.route('/dashboard/')
 def dashboard():
-    har.fetch()
+    # har.fetch()
 
     conf.workflow_setter(web.active_sensor, web.timeframe)
 
@@ -54,7 +56,7 @@ def dashboard():
         action
     """
 
-    return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list)
+    return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list, tables=[web.df.to_html(classes='data')], titles=web.df.columns.values)
 
 
 """ TO SELECT TEMPERATURE """
@@ -120,12 +122,13 @@ def plot_sensordata():
     return plot
 
 
-""" TEST PAGE - only for prototyping purpose"""
-
-
-@app.route("/test/")
-def test():
-    return web.active_sensor
+@app.route('/forest/')
+def show_forest():
+    path_to_forest = path.join(
+        CUR_PATH, 'results', 'isolation_forest', web.active_sensor, web.timeframe, 'isolation_forest_mean.json')
+    web.df = pd.read_json(path_or_buf=path_to_forest,
+                          orient='columns', convert_dates=False)
+    return redirect("/dashboard/")
 
 
 if __name__ == "__main__":
