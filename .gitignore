@@ -137,6 +137,7 @@ workspace.xml
 .vscode/
 
 # Data
-data_collect/data/data_mean/**
-data_collect/data/data_nodes/**
-data_collect/data/timeframe/**
+data_collect/data/data_mean/*
+data_collect/data/data_nodes/*
+data_collect/data/timeframe/*
+Data_Analysis/results/*

@@ -136,6 +136,7 @@ class Harvest:
                         node_json.close()
 
             self.__timeframe_mean()
+            #self.__timeframe_nodes()
 
     def __day_check(self):
         """
@@ -519,14 +520,14 @@ class Harvest:
                     node_json.close()
 
                     buckets = data_nodes_raw['aggregations']['sensor']['buckets']
-                    sr = pd.Series([], name=node, dtype=float)
+                    sr = Series([], name=node, dtype=float)
                     for dic in buckets:
                         sr.loc[buckets.index(dic)] = dic['data']['value']
 
                     day_nodes.insert(loc=len(day_nodes.columns),
                                      column=sr.name, value=sr)
 
-                week_nodes = concat([week_nodes, day_nodes])
+                week_nodes = concat([week_nodes, day_nodes], ignore_index=True)
 
             path_to_week = path.join(path_to_timeframe, 'week')
             if not path.exists(path_to_week):
@@ -540,7 +541,7 @@ class Harvest:
             week_nodes.to_json(path_to_dump, orient='columns')
 
             # ------ Create a month.json ------
-            for folder in list_dir_nodes[len_list_nodes-31:]:
+            for folder in list_dir_nodes[len_list_nodes-31:len_list_nodes-7]:
                 path_to_folder = path.join(path_to_sensor_nodes, folder)
                 json_list = [j for j in listdir(path_to_folder)]
 
@@ -570,15 +571,16 @@ class Harvest:
                     node_json.close()
 
                     buckets = data_nodes_raw['aggregations']['sensor']['buckets']
-                    sr = pd.Series([], name=node, dtype=float)
+                    sr = Series([], name=node, dtype=float)
                     for dic in buckets:
                         sr.loc[buckets.index(dic)] = dic['data']['value']
 
                     day_nodes.insert(loc=len(day_nodes.columns),
                                      column=sr.name, value=sr)
 
-                month_nodes = concat([month_nodes, day_nodes])
+                month_nodes = concat([month_nodes, day_nodes], ignore_index=True)
 
+            month_nodes = concat([week_nodes, month_nodes], ignore_index=True)
             path_to_month = path.join(path_to_timeframe, 'month')
             if not path.exists(path_to_month):
                 makedirs(path_to_month)
@@ -591,7 +593,7 @@ class Harvest:
             month_nodes.to_json(path_to_dump, orient='columns')
 
             # ------ Create a trimester.json ------
-            for folder in list_dir_nodes[len_list_nodes-92:]:
+            for folder in list_dir_nodes[len_list_nodes-92:len_list_nodes-31]:
                 path_to_folder = path.join(path_to_sensor_nodes, folder)
                 json_list = [j for j in listdir(path_to_folder)]
 
@@ -621,15 +623,16 @@ class Harvest:
                     node_json.close()
 
                     buckets = data_nodes_raw['aggregations']['sensor']['buckets']
-                    sr = pd.Series([], name=node, dtype=float)
+                    sr = Series([], name=node, dtype=float)
                     for dic in buckets:
                         sr.loc[buckets.index(dic)] = dic['data']['value']
 
                     day_nodes.insert(loc=len(day_nodes.columns),
                                      column=sr.name, value=sr)
 
-                trimester_nodes = concat([trimester_nodes, day_nodes])
+                trimester_nodes = concat([trimester_nodes, day_nodes], ignore_index=True)
 
+            trimester_nodes = concat([month_nodes, trimester_nodes], ignore_index=True)
             path_to_trimester = path.join(path_to_timeframe, 'trimester')
             if not path.exists(path_to_trimester):
                 makedirs(path_to_trimester)
@@ -642,7 +645,7 @@ class Harvest:
             trimester_nodes.to_json(path_to_dump, orient='columns')
 
             # ------ Create a semester.json ------
-            for folder in list_dir_nodes[len_list_nodes-183:]:
+            for folder in list_dir_nodes[len_list_nodes-183:len_list_nodes-92]:
                 path_to_folder = path.join(path_to_sensor_nodes, folder)
                 json_list = [j for j in listdir(path_to_folder)]
 
@@ -672,15 +675,16 @@ class Harvest:
                     node_json.close()
 
                     buckets = data_nodes_raw['aggregations']['sensor']['buckets']
-                    sr = pd.Series([], name=node, dtype=float)
+                    sr = Series([], name=node, dtype=float)
                     for dic in buckets:
                         sr.loc[buckets.index(dic)] = dic['data']['value']
 
                     day_nodes.insert(loc=len(day_nodes.columns),
                                      column=sr.name, value=sr)
 
-                semester_nodes = concat([semester_nodes, day_nodes])
+                semester_nodes = concat([semester_nodes, day_nodes], ignore_index=True)
 
+            semester_nodes = concat([trimester_nodes, semester_nodes], ignore_index=True)
             path_to_semester = path.join(path_to_timeframe, 'semester')
             if not path.exists(path_to_semester):
                 makedirs(path_to_semester)
@@ -693,7 +697,7 @@ class Harvest:
             semester_nodes.to_json(path_to_dump, orient='columns')
 
             # ------ Create a year.json ------
-            for folder in list_dir_nodes[len_list_nodes-365:]:
+            for folder in list_dir_nodes[len_list_nodes-365:len_list_nodes-183]:
                 path_to_folder = path.join(path_to_sensor_nodes, folder)
                 json_list = [j for j in listdir(path_to_folder)]
 
@@ -723,15 +727,16 @@ class Harvest:
                     node_json.close()
 
                     buckets = data_nodes_raw['aggregations']['sensor']['buckets']
-                    sr = pd.Series([], name=node, dtype=float)
+                    sr = Series([], name=node, dtype=float)
                     for dic in buckets:
                         sr.loc[buckets.index(dic)] = dic['data']['value']
 
                     day_nodes.insert(loc=len(day_nodes.columns),
                                      column=sr.name, value=sr)
 
-                year_nodes = concat([year_nodes, day_nodes])
+                year_nodes = concat([year_nodes, day_nodes], ignore_index=True)
 
+            year_nodes = concat([semester_nodes, year_nodes], ignore_index=True)
             path_to_year = path.join(path_to_timeframe, 'year')
             if not path.exists(path_to_year):
                 makedirs(path_to_year)
