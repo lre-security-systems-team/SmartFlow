@@ -16,6 +16,14 @@
         bottom: 575px;
     }
 </style>
+
+<style>
+    .solutions {
+        position: absolute;
+        top: 955px;
+        left: 900px;
+    }
+</style>
 {% endblock %}
 
 
@@ -23,7 +31,7 @@
 <br>
 <div>
     <h1 style="display:inline">SmartFlow Dashboard</h1>
-    <a style="display:inline" class="btn btn-success float-right" href="/">Go back</a>
+    <a style="display:inline" class="btn btn-success float-right" href="/">Return to home page</a>
 </div>
 <br><br><br><br>
 
@@ -60,10 +68,22 @@
 </div>
 
 <div class="anomaly">
-    <a class='btn btn-success' href='/forest/'>Isolation Forest</a>
+    <a class='btn btn-success' style="display:inline" href='/dashboard/rules/'>Rules anomalies</a>
+    <a class='btn btn-success' style="display:inline" href='/dashboard/nodes/'>Nodes anomalies</a>
+    <a class='btn btn-success' style="display:inline" href='/dashboard/forest/'>Isolation Forest</a>
     <br><br>
+    {% if titles == 'False' %}
     {% for table in tables %}
-                {{ table|safe }}
+    {{ table|safe }}
     {% endfor %}
+    {% else %}
+    <b>{{ titles }}</b>
+    {% endif %}
+</div>
+<div class="solutions">
+    {% if titles == 'False' %}
+    <h4>Solutions</h4>
+    {{ solution }}
+    {% endif %}
 </div>
 {% endblock %}

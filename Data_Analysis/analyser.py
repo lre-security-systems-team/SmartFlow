@@ -62,54 +62,60 @@ class Analyser:
     def start_analysis(self):
         self.nodes_anomaly = self.__verify_nodes()
         self.rules_anomaly = self.__verify_rules()
-        self.forest_anomaly = self.iso.iso_mean(self.mean_data)
+        self.forest_anomaly = self.iso.iso_mean(self.mean_data.dropna())
 
+        # ------ SAVE THE RESULTS FOR NODES ANALYSIS ------
+        path_to_nodes_anomaly = path.join(
+            CUR_PATH, 'results', 'nodes_anomaly', self.sensor, self.timeframe_str)
+        if not path.exists(path_to_nodes_anomaly):
+            makedirs(path_to_nodes_anomaly)
+
+        json_name = 'nodes_anomaly.json'
+        self.nodes_anomaly.to_json(path_or_buf=path.join(
+            path_to_nodes_anomaly, json_name), orient='columns')
+
+        # ------ SAVE THE RESULTS FOR RULES ANALYSIS ------
+        path_to_rules_anomaly = path.join(
+            CUR_PATH, 'results', 'rules_anomaly', self.sensor, self.timeframe_str)
+        if not path.exists(path_to_rules_anomaly):
+            makedirs(path_to_rules_anomaly)
+
+        json_name = 'rules_anomaly.json'
+        self.rules_anomaly.to_json(path_or_buf=path.join(
+            path_to_rules_anomaly, json_name), orient='columns')
+
+        # ------ SAVE THE RESULTS FOR ISOLATION FOREST ------
         path_to_forest_anomaly = path.join(
             CUR_PATH, 'results', 'isolation_forest', self.sensor, self.timeframe_str)
         if not path.exists(path_to_forest_anomaly):
             makedirs(path_to_forest_anomaly)
 
         json_name = 'isolation_forest_mean.json'
-        forest_anomaly.to_json(path_or_buf=path.join(
+        self.forest_anomaly.to_json(path_or_buf=path.join(
             path_to_forest_anomaly, json_name), orient='columns')
 
     def display_chart(self, sensor):
+        x = self.mean_data['Timestamps'].dropna()
+        y = self.mean_data['Values'].dropna()
 
-        if self.timeframe_str == 'day':
-            x = self.mean_data['Timestamps']
-            y = self.mean_data['Values']
+        x_anomaly = self.rules_anomaly['Timestamps']
+        y_anomaly = self.rules_anomaly['Values']
 
-        elif self.timeframe_str == 'week':
-            x = self.mean_data['Timestamps'].iloc[self.mean_data.index % 6 == 0]
-            y = self.mean_data['Values'].iloc[self.mean_data.index % 6 == 0]
-
-        elif self.timeframe_str == 'month':
-            x = self.mean_data['Timestamps'].iloc[self.mean_data.index % 31 == 0]
-            y = self.mean_data['Values'].iloc[self.mean_data.index % 31 == 0]
-
-        elif self.timeframe_str == 'trimester':
-            x = self.mean_data['Timestamps'].iloc[self.mean_data.index % 92 == 0]
-            y = self.mean_data['Values'].iloc[self.mean_data.index % 92 == 0]
-
-        elif self.timeframe_str == 'semester':
-            x = self.mean_data['Timestamps'].iloc[self.mean_data.index % 183 == 0]
-            y = self.mean_data['Values'].iloc[self.mean_data.index % 183 == 0]
-
-        elif self.timeframe_str == 'year':
-            x = self.mean_data['Timestamps'].iloc[self.mean_data.index % 364 == 0]
-            y = self.mean_data['Values'].iloc[self.mean_data.index % 364 == 0]
-
-        else:
-            x = self.mean_data['Timestamps']
-            y = self.mean_data['Values']
-
-        proj = pr.Projector(x, y, sensor, self.timeframe_list)
+        proj = pr.Projector(x, y, x_anomaly, y_anomaly,
+                            sensor, self.timeframe_list)
         picture = proj._displayAnalyses()
 
         return picture
 
-    def __verify_nodes(self, nodes_list):
-        pass
+    def __verify_nodes(self):
+        anomaly_dict = {'nodes': [], 'nb of anomalies': []}
+        for node in self.node_data.columns:
+            anomaly_dict['nodes'].append(node)
+            anomaly_dict['nb of anomalies'].append(self.node_data[node].isna().sum())
+        nodes_anomaly = pd.DataFrame(anomaly_dict)
+        nodes_anomaly = nodes_anomaly.loc[nodes_anomaly['nb of anomalies'] != 0]
+
+        return nodes_anomaly
 
     def __verify_rules(self):
         # Define the opening and closing time of the facility
@@ -117,7 +123,7 @@ class Analyser:
         close_time = datetime.strptime('19:30', '%H:%M').time()
 
         # Clone the mean_data dataframe to analyse it without causing change to it
-        data_to_analyse = self.mean_data
+        data_to_analyse = self.mean_data.dropna()
 
         if self.sensor == 'temperature':
             data_to_analyse['anomaly'] = data_to_analyse['Values'].apply(
@@ -126,16 +132,20 @@ class Analyser:
             data_to_analyse['anomaly'] = data_to_analyse['Values'].apply(
                 lambda x: -1 if (x > 40 or x < 20) else 1)
         elif self.sensor == 'light':
-            pass
-        elif self.sensor == 'pir':
             data_to_analyse['anomaly'] = data_to_analyse['Timestamps'].apply(lambda x: -1 if((datetime.strptime(x[11:19], '%H:%M:%S').time() < open_time or datetime.strptime(
                 x[11:19], '%H:%M:%S').time() > close_time) and data_to_analyse['Values'].iloc[data_to_analyse[data_to_analyse['Timestamps'] == x].index].item() > 100) else 1)
-        else:  # self.sensor == 'sound'
+        elif self.sensor == 'pir':
             data_to_analyse['anomaly'] = data_to_analyse['Timestamps'].apply(lambda x: -1 if((datetime.strptime(x[11:19], '%H:%M:%S').time() < open_time or datetime.strptime(
                 x[11:19], '%H:%M:%S').time() > close_time) and data_to_analyse['Values'].iloc[data_to_analyse[data_to_analyse['Timestamps'] == x].index].item() > 0.0001) else 1)
-        
+        else:  # self.sensor == 'sound'
+            data_to_analyse['anomaly'] = data_to_analyse['Values'].apply(
+                lambda x: -1 if x >= 25 else 1)
+
         # Keep only the data considered as anomalies
         data_to_analyse = data_to_analyse.loc[data_to_analyse['anomaly'] == -1]
+        # Getting rid of the columns 'anomaly which is no longer useful
+        data_to_analyse = data_to_analyse.drop(columns='anomaly')
+        print(data_to_analyse)
         return data_to_analyse
 
     def __set_timeframe(self):
@@ -185,7 +195,6 @@ class Analyser:
         path_to_mean_sensor = path.join(PATH_TO_DATA_MEAN, self.sensor)
         path_to_sensor_nodes = path.join(PATH_TO_DATA_NODES, self.sensor)
 
-
         if self.timeframe_str == "day":
             day_list = [f for f in listdir(path_to_mean_sensor) if not path.isfile(
                 path.join(path_to_mean_sensor, f))]
@@ -212,7 +221,8 @@ class Analyser:
             day_list_nodes = [f for f in listdir(path_to_sensor_nodes) if not path.isfile(
                 path.join(path_to_sensor_nodes, f))]
 
-            path_to_folder = path.join(path_to_sensor_nodes, day_list_nodes[-1])
+            path_to_folder = path.join(
+                path_to_sensor_nodes, day_list_nodes[-1])
             day_json_nodes = [f for f in listdir(path_to_folder)]
 
             path_to_node_1 = path.join(path_to_folder, day_json_nodes[0])
@@ -246,7 +256,7 @@ class Analyser:
                     sr.loc[buckets.index(dic)] = dic['data']['value']
 
                 self.node_data.insert(loc=len(self.node_data.columns),
-                                    column=sr.name, value=sr)
+                                      column=sr.name, value=sr)
 
         elif self.timeframe_str == "week":
             path_to_week = path.join(
@@ -261,7 +271,8 @@ class Analyser:
 
             self.mean_data = pd.DataFrame(json_file)
 
-            path_to_nodes_week = path.join(PATH_TO_TIMEFRAME, 'nodes', self.sensor, 'week')
+            path_to_nodes_week = path.join(
+                PATH_TO_TIMEFRAME, 'nodes', self.sensor, 'week')
             file_list = [f for f in listdir(path_to_nodes_week)]
             last_week = file_list[-1]
 
@@ -285,7 +296,8 @@ class Analyser:
 
             self.mean_data = pd.DataFrame(json_file)
 
-            path_to_nodes_month = path.join(PATH_TO_TIMEFRAME, 'nodes', self.sensor, 'month')
+            path_to_nodes_month = path.join(
+                PATH_TO_TIMEFRAME, 'nodes', self.sensor, 'month')
             file_list = [f for f in listdir(path_to_nodes_month)]
             last_month = file_list[-1]
 
@@ -309,7 +321,8 @@ class Analyser:
 
             self.mean_data = pd.DataFrame(json_file)
 
-            path_to_nodes_trimester = path.join(PATH_TO_TIMEFRAME, 'nodes', self.sensor, 'trimester')
+            path_to_nodes_trimester = path.join(
+                PATH_TO_TIMEFRAME, 'nodes', self.sensor, 'trimester')
             file_list = [f for f in listdir(path_to_nodes_trimester)]
             last_trimester = file_list[-1]
 
@@ -333,7 +346,8 @@ class Analyser:
 
             self.mean_data = pd.DataFrame(json_file)
 
-            path_to_nodes_semester = path.join(PATH_TO_TIMEFRAME, 'nodes', self.sensor, 'semester')
+            path_to_nodes_semester = path.join(
+                PATH_TO_TIMEFRAME, 'nodes', self.sensor, 'semester')
             file_list = [f for f in listdir(path_to_nodes_semester)]
             last_semester = file_list[-1]
 
@@ -357,7 +371,8 @@ class Analyser:
 
             self.mean_data = pd.DataFrame(json_file)
 
-            path_to_nodes_year = path.join(PATH_TO_TIMEFRAME, 'nodes', self.sensor, 'year')
+            path_to_nodes_year = path.join(
+                PATH_TO_TIMEFRAME, 'nodes', self.sensor, 'year')
             file_list = [f for f in listdir(path_to_nodes_year)]
             last_year = file_list[-1]
 

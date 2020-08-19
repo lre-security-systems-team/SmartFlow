@@ -82,8 +82,8 @@ class Config:
         ana = an.Analyser(sensor, timeframe, col, iso_fo)
 
         self._workflow = [
-            ana.display_chart(ana.sensor),
-            ana.start_analysis()
+            ana.start_analysis(),
+            ana.display_chart(ana.sensor)
         ]
 
 

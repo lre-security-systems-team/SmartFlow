@@ -13,13 +13,19 @@ import seaborn as sns
 
 
 class Projector:
-    def __init__(self, X, Y, sensor, timeframe):
+    def __init__(self, X, Y, X_anomaly, Y_anomaly, sensor, timeframe):
 
         # X = timestamps of the sensors' data
         self.__X = X
 
         # Y = sensors' data
         self.__Y = Y
+
+        # X_anomaly = timestamps of the sensors' anomalies related to rules
+        self.__X_anomaly = X_anomaly
+
+        # Y = sensors' anomalies related to rules
+        self.__Y_anomaly = Y_anomaly
 
         # sensor = the sensors' name as expressed on Kibana
         self.__sensor = sensor
@@ -57,21 +63,48 @@ class Projector:
                 else:
                     timetable.append(timestamp[:16])
 
+        timetable_anomalies = []
+        for timestamp in self.__X_anomaly:
+            if timestamp is None:
+                pass
+            else:
+                if len(self.__timeframe) == 1:  # If we display one day
+                    timetable_anomalies.append(timestamp[11:16])
+                else:
+                    timetable_anomalies.append(timestamp[:16])
+
         # Plot the graph with the timetible in ordinate, the sensor's data in abscissa
         self.__axis.plot(timetable, self.__Y, '.-',
                          color=sns.xkcd_rgb["royal blue"], label=self.__sensor)
 
+        self.__axis.plot(timetable_anomalies, self.__Y_anomaly, '.',
+                         color=sns.xkcd_rgb["bright red"], label='rules\' anomalies')
+
         # Set the number of ticks to display for the x axis
-        # (take the first and last ticks and every tick with the index as a multiple of 10)
+        # (take the first and last ticks and every tick with an index as a given multiple, depending on the selected timeframe)
+        if len(self.__timeframe) == 7:
+            multiple = 60
+        elif len(self.__timeframe) == 31:
+            multiple = 310
+        elif len(self.__timeframe) == 92:
+            multiple = 920
+        elif len(self.__timeframe) == 183:
+            multiple = 1830
+        elif len(self.__timeframe) == 365:
+            multiple = 3640
+        else:
+            multiple = 10
+
         displayed_ticks = []
         for t in range(len(self.__X)):
             if t == 0:
                 displayed_ticks.append(timetable[t])
-            elif t % 12 == 0:
+            elif t % multiple == 0:
                 displayed_ticks.append(timetable[t])
             elif t == len(self.__X) - 1:
                 displayed_ticks.append(timetable[t])
         self.__axis.set_xticks(displayed_ticks)
+
 
         # Set the font size and rotation of the x axis ticks
         plt.setp(self.__axis.get_xticklabels(), rotation=45,

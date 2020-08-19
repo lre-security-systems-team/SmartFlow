@@ -19,7 +19,8 @@ class Forest:
         dataframe['anomaly'] = model.predict(dataframe[['Values']])
 
         anomaly = dataframe.loc[dataframe['anomaly'] == -1]
-        anomaly_index=list(anomaly.index)
+        # Getting rid of the columns 'anomaly which is no longer useful
+        anomaly = anomaly.drop(columns='anomaly')
 
         return anomaly
 

@@ -28,8 +28,10 @@ class Webapp:
     def __init__(self):
         self.sensor_list = conf.sensors
         # Initialise with the first sensor of the list
-        # in order to always display the data of a sensor when starting the website
+        # In order to always display the data of a sensor when starting the website
         self.active_sensor = self.sensor_list[0]
+        # Dictionary containing basic solutions to an anomaly
+        self.solutions = conf.solutions
         # Initialise with the value 'day'
         # in order to always display the daily data of a sensor when starting the website
         self.timeframe = 'day'
@@ -50,13 +52,26 @@ def dashboard():
 
     conf.workflow_setter(web.active_sensor, web.timeframe)
 
-    """
+    
     todo_list = conf.workflow
-    for action in todo_list[1:]:
+    for action in todo_list[:-1]:
         action
-    """
+    
 
-    return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list, tables=[web.df.to_html(classes='data')], titles=web.df.columns.values)
+    # Initialise web.df with the results for the analysis of the rules
+    path_to_rules = path.join(
+        CUR_PATH, 'results', 'rules_anomaly', web.active_sensor, web.timeframe, 'rules_anomaly.json')
+    web.df = pd.read_json(path_or_buf=path_to_rules,
+                          orient='columns', convert_dates=False)
+    
+    if web.df.empty:
+        titles = 'There are no anomalies for the rules detected on ' + web.active_sensor + ' for this timeframe'
+        solution = None
+    else:
+        titles = 'False'
+        solution = web.solutions[web.active_sensor]
+
+    return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list, tables=[web.df.to_html(classes='data')], titles=titles, solution=solution)
 
 
 """ TO SELECT TEMPERATURE """
@@ -118,18 +133,60 @@ def timeframe():
 
 @app.route("/data.png")
 def plot_sensordata():
-    plot = conf.workflow[0]
+    plot = conf.workflow[-1]
     return plot
 
 
-@app.route('/forest/')
+""" TO DISPLAY THE RESULTS FROM ANALYSIS """
+
+
+@app.route('/dashboard/rules/')
+def show_rules():
+    path_to_rules = path.join(
+        CUR_PATH, 'results', 'rules_anomaly', web.active_sensor, web.timeframe, 'rules_anomaly.json')
+    web.df = pd.read_json(path_or_buf=path_to_rules,
+                          orient='columns', convert_dates=False)
+
+    if web.df.empty:
+        titles = 'There are no anomalies for the rules detected on ' + web.active_sensor + ' for this timeframe'
+        solution = None
+    else:
+        titles = 'False'
+        solution = web.solutions[web.active_sensor]
+
+    return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list, tables=[web.df.to_html(classes='data')], titles=titles, solution=solution)
+
+@app.route('/dashboard/nodes/')
+def show_nodes():
+    nodes_anomaly = path.join(
+        CUR_PATH, 'results', 'nodes_anomaly', web.active_sensor, web.timeframe, 'nodes_anomaly.json')
+    web.df = pd.read_json(path_or_buf=nodes_anomaly,
+                          orient='columns', convert_dates=False)
+
+    if web.df.empty:
+        titles = 'There are no anomalies for nodes detected on ' + web.active_sensor + ' for this timeframe'
+        solution = None
+    else:
+        titles = 'False'
+        solution = web.solutions[web.active_sensor]
+
+    return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list, tables=[web.df.to_html(classes='data')], titles=titles, solution=solution)
+
+@app.route('/dashboard/forest/')
 def show_forest():
     path_to_forest = path.join(
         CUR_PATH, 'results', 'isolation_forest', web.active_sensor, web.timeframe, 'isolation_forest_mean.json')
     web.df = pd.read_json(path_or_buf=path_to_forest,
                           orient='columns', convert_dates=False)
-    return redirect("/dashboard/")
 
+    if web.df.empty:
+        titles = 'There are no outliers detected on ' + web.active_sensor + ' for this timeframe'
+        solution = None
+    else:
+        titles = 'False'
+        solution = web.solutions[web.active_sensor]
+
+    return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list, tables=[web.df.to_html(classes='data')], titles=titles, solution=solution)
 
 if __name__ == "__main__":
     app.run(debug=True)
