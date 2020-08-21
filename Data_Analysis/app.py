@@ -2,12 +2,11 @@
 
 import config as cfg
 
-from flask import Flask, render_template, request, redirect
-
-from os import path
-import pandas as pd
-import importlib.util
 import sys
+from os import path
+import importlib.util
+from pandas import DataFrame, read_json
+from flask import Flask, render_template, request, redirect
 
 CUR_PATH = path.dirname(__file__)
 PATH_TO_HARVESTER = path.join(CUR_PATH, '../data_collect/harvester.py')
@@ -25,49 +24,66 @@ conf = cfg.Config()
 
 
 class Webapp:
+    """
+    Class to set up the data displayed on the web application
+    """
+
     def __init__(self):
+        # List of the sensors of the system
         self.sensor_list = conf.sensors
+
         # Initialise with the first sensor of the list
         # In order to always display the data of a sensor when starting the website
         self.active_sensor = self.sensor_list[0]
+
         # Dictionary containing basic solutions to an anomaly
         self.solutions = conf.solutions
+
         # Initialise with the value 'day'
         # in order to always display the daily data of a sensor when starting the website
         self.timeframe = 'day'
-        self.df = pd.DataFrame()
+
+        # Dataframe used to store the different results for analysis
+        self.df = DataFrame()
 
 
 web = Webapp()
+
+# Home page
 
 
 @app.route('/')
 def index():
     return render_template('index.html')
 
+# Dashboard page
+
 
 @app.route('/dashboard/')
 def dashboard():
-    # har.fetch()
+    # Retrieves data from the server if necessary
+    har.fetch()
 
+    # Set the workflow for the analysis
     conf.workflow_setter(web.active_sensor, web.timeframe)
 
-    
+    # execute the actions in the workflow
     todo_list = conf.workflow
     for action in todo_list[:-1]:
         action
-    
 
     # Initialise web.df with the results for the analysis of the rules
     path_to_rules = path.join(
         CUR_PATH, 'results', 'rules_anomaly', web.active_sensor, web.timeframe, 'rules_anomaly.json')
-    web.df = pd.read_json(path_or_buf=path_to_rules,
-                          orient='columns', convert_dates=False)
-    
+    web.df = read_json(path_or_buf=path_to_rules,
+                       orient='columns', convert_dates=False)
+
+    # If there is no anomaly
     if web.df.empty:
-        titles = 'There are no anomalies for the rules detected on ' + web.active_sensor + ' for this timeframe'
+        titles = 'There are no anomalies for the rules detected on ' + \
+            web.active_sensor + ' for this timeframe'
         solution = None
-    else:
+    else:  # If there are anomalies
         titles = 'False'
         solution = web.solutions[web.active_sensor]
 
@@ -133,6 +149,7 @@ def timeframe():
 
 @app.route("/data.png")
 def plot_sensordata():
+    # Retrieves the image of the graph of the evolution of the data
     plot = conf.workflow[-1]
     return plot
 
@@ -144,49 +161,55 @@ def plot_sensordata():
 def show_rules():
     path_to_rules = path.join(
         CUR_PATH, 'results', 'rules_anomaly', web.active_sensor, web.timeframe, 'rules_anomaly.json')
-    web.df = pd.read_json(path_or_buf=path_to_rules,
-                          orient='columns', convert_dates=False)
+    web.df = read_json(path_or_buf=path_to_rules,
+                       orient='columns', convert_dates=False)
 
     if web.df.empty:
-        titles = 'There are no anomalies for the rules detected on ' + web.active_sensor + ' for this timeframe'
+        titles = 'There are no anomalies for the rules detected on ' + \
+            web.active_sensor + ' for this timeframe'
         solution = None
     else:
         titles = 'False'
         solution = web.solutions[web.active_sensor]
 
     return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list, tables=[web.df.to_html(classes='data')], titles=titles, solution=solution)
+
 
 @app.route('/dashboard/nodes/')
 def show_nodes():
     nodes_anomaly = path.join(
         CUR_PATH, 'results', 'nodes_anomaly', web.active_sensor, web.timeframe, 'nodes_anomaly.json')
-    web.df = pd.read_json(path_or_buf=nodes_anomaly,
-                          orient='columns', convert_dates=False)
+    web.df = read_json(path_or_buf=nodes_anomaly,
+                       orient='columns', convert_dates=False)
 
     if web.df.empty:
-        titles = 'There are no anomalies for nodes detected on ' + web.active_sensor + ' for this timeframe'
+        titles = 'There are no anomalies for nodes detected on ' + \
+            web.active_sensor + ' for this timeframe'
         solution = None
     else:
         titles = 'False'
         solution = web.solutions[web.active_sensor]
 
     return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list, tables=[web.df.to_html(classes='data')], titles=titles, solution=solution)
+
 
 @app.route('/dashboard/forest/')
 def show_forest():
     path_to_forest = path.join(
         CUR_PATH, 'results', 'isolation_forest', web.active_sensor, web.timeframe, 'isolation_forest_mean.json')
-    web.df = pd.read_json(path_or_buf=path_to_forest,
-                          orient='columns', convert_dates=False)
+    web.df = read_json(path_or_buf=path_to_forest,
+                       orient='columns', convert_dates=False)
 
     if web.df.empty:
-        titles = 'There are no outliers detected on ' + web.active_sensor + ' for this timeframe'
+        titles = 'There are no outliers detected on ' + \
+            web.active_sensor + ' for this timeframe'
         solution = None
     else:
         titles = 'False'
         solution = web.solutions[web.active_sensor]
 
     return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list, tables=[web.df.to_html(classes='data')], titles=titles, solution=solution)
+
 
 if __name__ == "__main__":
     app.run(debug=True)

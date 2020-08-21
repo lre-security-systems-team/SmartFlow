@@ -6,52 +6,79 @@ import json
 import pandas as pd
 from numpy import nan
 from re import search
-from datetime import datetime, date, timedelta
 from os import path, listdir, makedirs
+from datetime import datetime, date, timedelta
 
-"""Name of each sensor in Kibana
-    sensor = "temperature"
-    sensor = "humidity"
-    sensor = "light"
-    sensor = "pir"
-    sensor = "sound"
-"""
-
+# Set different useful paths
 CUR_PATH = path.dirname(__file__)
 PATH_TO_DATA_MEAN = path.join(CUR_PATH, '../data_collect/data/data_mean')
 PATH_TO_DATA_NODES = path.join(CUR_PATH, '../data_collect/data/data_nodes')
 PATH_TO_TIMEFRAME = path.join(CUR_PATH, '../data_collect/data/timeframe')
 
+# Set the path to the configuration file
+# and load it in a dictionary
 PATH_TO_CONFIG = path.join(CUR_PATH, "config.json")
-
 with open(PATH_TO_CONFIG, 'r') as config_file:
     conf_file = json.load(config_file)
 config_file.close()
 
 
 class Analyser:
+    """
+    Class used for data analysis. 
+    Has several functions for data processing
+
+    Parameters
+    ----------
+    sensor : String
+        Defines which type of sensor is being analyzed
+    nodes : List or array-like
+        List every nodes used in the system.
+    timeframe : String
+        Defines over which time period the analysis is performed
+    workflow_collector : Collector object
+        Object used to collect data from a Data Lake
+    workflow_forest : Forest objetc
+        Object used for isolation forest algorithms
+    """
+
     def __init__(self, sensor, timeframe, workflow_collector, workflow_forest):
         """
         :rtype: Analyser
         :type sensor: str
-        :type config_nodes: list
         :type timeframe: str
+        :type workflow_collector: smartflow.Collector
+        :type workflow_forest: smartflow.Forest
         """
+        # Defines which type of sensor is being analyzed
         self.sensor = sensor
+        # List every nodes used in the system
         self.nodes = conf_file.get("NODES")
+        # Defines over which time period the analysis is performed
         self.timeframe_str = timeframe
+        # List every day used for the time period
         self.timeframe_list = []
+        # Defines the opening time of the facility
+        self.open_hour = conf_file.get("OPEN_HOUR")
+        # Defines the closing time of the facility
+        self.close_hour = conf_file.get("CLOSE_HOUR")
 
+        # Dataframe containing the mean data of a sensor
         self.mean_data = pd.DataFrame({'Timestamps': [], 'Values': []})
+        # Dataframe containing the data for each node of the system
         self.node_data = pd.DataFrame({'Timestamps': [], self.nodes[0]: []})
         for node in self.nodes[1:]:
             self.node_data[node] = []
 
+        # Function used to set the timeframe_list variable
         self.__set_timeframe()
 
+        # Object used to collect data from a Data Lake
         self.col = workflow_collector
+        # Object used for isolation forest algorithms
         self.iso = workflow_forest
 
+        # Function used to set mean_data and node_data
         self.__update_DataFrames()
 
         # Variables for anomaly detections
@@ -59,100 +86,163 @@ class Analyser:
         self.rules_anomaly = pd.DataFrame()
         self.forest_anomaly = pd.DataFrame()
 
-    def start_analysis(self):
-        self.nodes_anomaly = self.__verify_nodes()
-        self.rules_anomaly = self.__verify_rules()
-        self.forest_anomaly = self.iso.iso_mean(self.mean_data.dropna())
-
-        # ------ SAVE THE RESULTS FOR NODES ANALYSIS ------
-        path_to_nodes_anomaly = path.join(
-            CUR_PATH, 'results', 'nodes_anomaly', self.sensor, self.timeframe_str)
-        if not path.exists(path_to_nodes_anomaly):
-            makedirs(path_to_nodes_anomaly)
-
-        json_name = 'nodes_anomaly.json'
-        self.nodes_anomaly.to_json(path_or_buf=path.join(
-            path_to_nodes_anomaly, json_name), orient='columns')
-
-        # ------ SAVE THE RESULTS FOR RULES ANALYSIS ------
-        path_to_rules_anomaly = path.join(
-            CUR_PATH, 'results', 'rules_anomaly', self.sensor, self.timeframe_str)
-        if not path.exists(path_to_rules_anomaly):
-            makedirs(path_to_rules_anomaly)
-
-        json_name = 'rules_anomaly.json'
-        self.rules_anomaly.to_json(path_or_buf=path.join(
-            path_to_rules_anomaly, json_name), orient='columns')
-
-        # ------ SAVE THE RESULTS FOR ISOLATION FOREST ------
-        path_to_forest_anomaly = path.join(
-            CUR_PATH, 'results', 'isolation_forest', self.sensor, self.timeframe_str)
-        if not path.exists(path_to_forest_anomaly):
-            makedirs(path_to_forest_anomaly)
-
-        json_name = 'isolation_forest_mean.json'
-        self.forest_anomaly.to_json(path_or_buf=path.join(
-            path_to_forest_anomaly, json_name), orient='columns')
+    # ------------------------------ Display function ------------------------------
 
     def display_chart(self, sensor):
+        """
+        Graphs the data evolution and rule anomalies 
+        over the given time period.
+        Returns an image/png displayable on a Flask app
+        """
+        # Coordinates for sensor data
         x = self.mean_data['Timestamps'].dropna()
         y = self.mean_data['Values'].dropna()
 
+        # Coordinates for anomalies
         x_anomaly = self.rules_anomaly['Timestamps']
         y_anomaly = self.rules_anomaly['Values']
 
+        # Instancies the projector class used for data display
         proj = pr.Projector(x, y, x_anomaly, y_anomaly,
                             sensor, self.timeframe_list)
         picture = proj._displayAnalyses()
 
         return picture
 
-    def __verify_nodes(self):
+    # ------------------------------ Analysis functions ------------------------------
+
+    def verify_nodes(self):
+        """
+        Counts the missing data on each node of the system
+        """
+        # Create a dictionary to hold the anomalies
         anomaly_dict = {'nodes': [], 'nb of anomalies': []}
+        # For each node of the system, sums each row where there is no data
         for node in self.node_data.columns:
             anomaly_dict['nodes'].append(node)
-            anomaly_dict['nb of anomalies'].append(self.node_data[node].isna().sum())
-        nodes_anomaly = pd.DataFrame(anomaly_dict)
-        nodes_anomaly = nodes_anomaly.loc[nodes_anomaly['nb of anomalies'] != 0]
+            anomaly_dict['nb of anomalies'].append(
+                self.node_data[node].isna().sum())
 
-        return nodes_anomaly
+        # Convert the dictionary into Dataframe
+        # and keep only the nodes with missing data
+        self.nodes_anomaly = pd.DataFrame(anomaly_dict)
+        self.nodes_anomaly = self.nodes_anomaly.loc[self.nodes_anomaly['nb of anomalies'] != 0]
 
-    def __verify_rules(self):
-        # Define the opening and closing time of the facility
-        open_time = datetime.strptime('06:00', '%H:%M').time()
-        close_time = datetime.strptime('19:30', '%H:%M').time()
+        # ---------- SAVE THE RESULTS FOR NODES ANALYSIS ----------
+
+        # Create the path to save the dataframe
+        # and create the directories if they do not exist yet
+        path_to_nodes_anomaly = path.join(
+            CUR_PATH, 'results', 'nodes_anomaly', self.sensor, self.timeframe_str)
+        if not path.exists(path_to_nodes_anomaly):
+            makedirs(path_to_nodes_anomaly)
+
+        # Save the dataframe into JSON file
+        json_name = 'nodes_anomaly.json'
+        self.nodes_anomaly.to_json(path_or_buf=path.join(
+            path_to_nodes_anomaly, json_name), orient='columns')
+
+    def verify_rules(self):
+        """
+        Analyzes the dataframe and checks if any data does not comply 
+        with the established rules. 
+        """
+        # Defines the opening and closing time of the facility
+        # Convert the hours from str type to datetime object
+        open_time = datetime.strptime(self.open_hour, '%H:%M').time()
+        close_time = datetime.strptime(self.close_hour, '%H:%M').time()
 
         # Clone the mean_data dataframe to analyse it without causing change to it
-        data_to_analyse = self.mean_data.dropna()
+        self.rules_anomaly = self.mean_data.dropna()
 
+        # Create a new column 'anomaly'
+        # where each row is either -1 in case of an anomaly
+        # or 1 if there is no anomaly
         if self.sensor == 'temperature':
-            data_to_analyse['anomaly'] = data_to_analyse['Values'].apply(
+            # There is an anomaly if the temperature sensor is over 30 or under 10
+            self.rules_anomaly['anomaly'] = self.rules_anomaly['Values'].apply(
                 lambda x: -1 if (x > 30 or x < 10) else 1)
         elif self.sensor == 'humidity':
-            data_to_analyse['anomaly'] = data_to_analyse['Values'].apply(
+            # There is an anomaly if the humidity sensor is over 40 or under 20
+            self.rules_anomaly['anomaly'] = self.rules_anomaly['Values'].apply(
                 lambda x: -1 if (x > 40 or x < 20) else 1)
         elif self.sensor == 'light':
-            data_to_analyse['anomaly'] = data_to_analyse['Timestamps'].apply(lambda x: -1 if((datetime.strptime(x[11:19], '%H:%M:%S').time() < open_time or datetime.strptime(
-                x[11:19], '%H:%M:%S').time() > close_time) and data_to_analyse['Values'].iloc[data_to_analyse[data_to_analyse['Timestamps'] == x].index].item() > 100) else 1)
+            # There is an anomaly if the light sensor is over 100
+            # when we're out of the facility's opening hours
+            try:
+                self.rules_anomaly['anomaly'] = self.rules_anomaly['Timestamps'].apply(lambda x: -1 if((datetime.strptime(x[11:19], '%H:%M:%S').time() < open_time or datetime.strptime(
+                    x[11:19], '%H:%M:%S').time() > close_time) and self.rules_anomaly['Values'].iloc[self.rules_anomaly[self.rules_anomaly['Timestamps'] == x].index].item() > 100) else 1)
+            except ValueError:
+                self.rules_anomaly['anomaly'] = self.rules_anomaly['Timestamps'].apply(
+                    lambda x: 1)
         elif self.sensor == 'pir':
-            data_to_analyse['anomaly'] = data_to_analyse['Timestamps'].apply(lambda x: -1 if((datetime.strptime(x[11:19], '%H:%M:%S').time() < open_time or datetime.strptime(
-                x[11:19], '%H:%M:%S').time() > close_time) and data_to_analyse['Values'].iloc[data_to_analyse[data_to_analyse['Timestamps'] == x].index].item() > 0.0001) else 1)
+            # There is an anomaly if the presence sensor is over 0.0001
+            # when we're out of the facility's opening hours
+            try:
+                self.rules_anomaly['anomaly'] = self.rules_anomaly['Timestamps'].apply(lambda x: -1 if((datetime.strptime(x[11:19], '%H:%M:%S').time() < open_time or datetime.strptime(
+                    x[11:19], '%H:%M:%S').time() > close_time) and self.rules_anomaly['Values'].iloc[self.rules_anomaly[self.rules_anomaly['Timestamps'] == x].index].item() > 0.0001) else 1)
+            except ValueError:
+                self.rules_anomaly['anomaly'] = self.rules_anomaly['Timestamps'].apply(
+                    lambda x: 1)
         else:  # self.sensor == 'sound'
-            data_to_analyse['anomaly'] = data_to_analyse['Values'].apply(
+            # There is an anomaly if the sound sensor is over 25
+            self.rules_anomaly['anomaly'] = self.rules_anomaly['Values'].apply(
                 lambda x: -1 if x >= 25 else 1)
 
         # Keep only the data considered as anomalies
-        data_to_analyse = data_to_analyse.loc[data_to_analyse['anomaly'] == -1]
+        self.rules_anomaly = self.rules_anomaly.loc[self.rules_anomaly['anomaly'] == -1]
         # Getting rid of the columns 'anomaly which is no longer useful
-        data_to_analyse = data_to_analyse.drop(columns='anomaly')
-        print(data_to_analyse)
-        return data_to_analyse
+        self.rules_anomaly = self.rules_anomaly.drop(columns='anomaly')
+
+        # ---------- SAVE THE RESULTS FOR RULES ANALYSIS ----------
+
+        # Create the path to save the dataframe
+        # and create the directories if they do not exist yet
+        path_to_rules_anomaly = path.join(
+            CUR_PATH, 'results', 'rules_anomaly', self.sensor, self.timeframe_str)
+        if not path.exists(path_to_rules_anomaly):
+            makedirs(path_to_rules_anomaly)
+
+        # Save the dataframe into JSON file
+        json_name = 'rules_anomaly.json'
+        self.rules_anomaly.to_json(path_or_buf=path.join(
+            path_to_rules_anomaly, json_name), orient='columns')
+
+    def isolation_forest(self):
+        """
+        Use an Isolation Forest algorithm to detect outliers in the dataset
+        """
+        # Use the function iso_mean from the class Forest
+        self.forest_anomaly = self.iso.iso_mean(self.mean_data.dropna())
+
+        # ---------- SAVE THE RESULTS FOR ISOLATION FOREST ----------
+
+        # Create the path to save the dataframe
+        # and create the directories if they do not exist yet
+        path_to_forest_anomaly = path.join(
+            CUR_PATH, 'results', 'isolation_forest', self.sensor, self.timeframe_str)
+        if not path.exists(path_to_forest_anomaly):
+            makedirs(path_to_forest_anomaly)
+
+        # Save the dataframe into JSON file
+        json_name = 'isolation_forest_mean.json'
+        self.forest_anomaly.to_json(path_or_buf=path.join(
+            path_to_forest_anomaly, json_name), orient='columns')
+
+    # ------------------------------ Setters ------------------------------
 
     def __set_timeframe(self):
+        """
+        Create a list with every day needed for the studied time period
+        """
         path_to_data_check = path.join(PATH_TO_DATA_MEAN, self.sensor)
 
+        # List of every subdirectories in the data_mean/sensor directory
         list_dir = [folder for folder in listdir(path_to_data_check) if
                     not path.isfile(path.join(path_to_data_check, folder))]
+
+        # Take the name of the last subdirectory
+        # Allows to have the date of the last day of the dataset
         end_str = list_dir[-1]
 
         # Turning the str type date into datetime format
@@ -162,6 +252,7 @@ class Analyser:
         day = int(end_str[8:])
         end_date = date(year=year, month=month, day=day)
 
+        # Initializes the iterator with the oldest day of the time period.
         timeframe = []
         if self.timeframe_str == "day":
             day_iterator = end_date
@@ -184,6 +275,7 @@ class Analyser:
         else:  # set the timeframe to "day" by default
             day_iterator = end_date
 
+        # Iterate until the list has all the days of the desired period.
         timeframe.append(str(day_iterator))
         while day_iterator != end_date:
             day_iterator += timedelta(days=1)
@@ -192,193 +284,67 @@ class Analyser:
         self.timeframe_list = timeframe
 
     def __update_DataFrames(self):
+        """
+        Provides dataframe mean_data and nodes_data with data for the desired time period
+
+        See also
+        ----------
+        Collector : Class to retrieve data from the Data Lake
+            located in smartflow_lib/collector.py
+        """
         path_to_mean_sensor = path.join(PATH_TO_DATA_MEAN, self.sensor)
         path_to_sensor_nodes = path.join(PATH_TO_DATA_NODES, self.sensor)
 
         if self.timeframe_str == "day":
-            day_list = [f for f in listdir(path_to_mean_sensor) if not path.isfile(
-                path.join(path_to_mean_sensor, f))]
-
-            day_json = [f for f in listdir(
-                path.join(path_to_mean_sensor, day_list[-1]))]
-
-            path_to_json = path.join(
-                path_to_mean_sensor, day_list[-1], day_json[-1])
-            with open(path_to_json, 'r') as data:
-                json_file = json.load(data)
-            data.close()
-
-            temp = json_file['aggregations']['sensor']['buckets']
-
-            my_dict = {'Timestamps': [], 'Values': []}
-            for dic in temp:
-                my_dict['Timestamps'].append(
-                    dic['timestamps'].get('value_as_string'))
-                my_dict['Values'].append(dic['data']['value'])
-
+            # Retrieve the needed data with Collector object
+            my_dict = self.col.collect_from_datalake(time=self.timeframe_str)
             self.mean_data = pd.DataFrame(my_dict)
 
-            day_list_nodes = [f for f in listdir(path_to_sensor_nodes) if not path.isfile(
-                path.join(path_to_sensor_nodes, f))]
-
-            path_to_folder = path.join(
-                path_to_sensor_nodes, day_list_nodes[-1])
-            day_json_nodes = [f for f in listdir(path_to_folder)]
-
-            path_to_node_1 = path.join(path_to_folder, day_json_nodes[0])
-            with open(path_to_node_1, 'r') as data_node_1:
-                data_nodes_1_raw = json.load(data_node_1)
-            data_node_1.close()
-
-            buckets = data_nodes_1_raw['aggregations']['sensor']['buckets']
-            dict_node = {'Timestamps': [], self.nodes[0]: []}
-            try:
-                for dic in buckets:
-                    dict_node['Timestamps'].append(
-                        dic['timestamps'].get('value_as_string'))
-                    dict_node[self.nodes[0]].append(dic['data']['value'])
-            except IndexError:
-                dict_node['Timestamps'].append(day_list_nodes[-1])
-                dict_node[self.nodes[0]].append(nan)
-            self.node_data = pd.DataFrame(dict_node)
-
-            for node in self.nodes[1:]:
-                path_to_node = path.join(
-                    path_to_folder, day_json_nodes[self.nodes.index(node)])
-
-                with open(path_to_node) as node_json:
-                    data_nodes_raw = json.load(node_json)
-                node_json.close()
-
-                buckets = data_nodes_raw['aggregations']['sensor']['buckets']
-                sr = pd.Series([], name=node, dtype=float)
-                for dic in buckets:
-                    sr.loc[buckets.index(dic)] = dic['data']['value']
-
-                self.node_data.insert(loc=len(self.node_data.columns),
-                                      column=sr.name, value=sr)
+            # Same operation for the nodes
+            self.node_data = self.col.collect_from_datalake(
+                time=self.timeframe_str, config_node='all')
 
         elif self.timeframe_str == "week":
-            path_to_week = path.join(
-                PATH_TO_TIMEFRAME, 'mean', self.sensor, 'week')
-            file_list = [f for f in listdir(path_to_week)]
-            last_week = file_list[-1]
+            # Retrieve the needed data with Collector object
+            my_dict = self.col.collect_from_datalake(time=self.timeframe_str)
+            self.mean_data = pd.DataFrame(my_dict)
 
-            path_to_json = path.join(path_to_week, last_week)
-            with open(path_to_json, 'r') as data:
-                json_file = json.load(data)
-            data.close()
-
-            self.mean_data = pd.DataFrame(json_file)
-
-            path_to_nodes_week = path.join(
-                PATH_TO_TIMEFRAME, 'nodes', self.sensor, 'week')
-            file_list = [f for f in listdir(path_to_nodes_week)]
-            last_week = file_list[-1]
-
-            path_to_json = path.join(path_to_nodes_week, last_week)
-            with open(path_to_json, 'r') as data:
-                json_file = json.load(data)
-            data.close()
-
-            self.node_data = pd.DataFrame(json_file)
+            # Same operation for the nodes
+            self.node_data = self.col.collect_from_datalake(
+                time=self.timeframe_str, config_node='all')
 
         elif self.timeframe_str == "month":
-            path_to_month = path.join(
-                PATH_TO_TIMEFRAME, 'mean', self.sensor, 'month')
-            file_list = [f for f in listdir(path_to_month)]
-            last_month = file_list[-1]
+            # Retrieve the needed data with Collector object
+            my_dict = self.col.collect_from_datalake(time=self.timeframe_str)
+            self.mean_data = pd.DataFrame(my_dict)
 
-            path_to_json = path.join(path_to_month, last_month)
-            with open(path_to_json, 'r') as data:
-                json_file = json.load(data)
-            data.close()
-
-            self.mean_data = pd.DataFrame(json_file)
-
-            path_to_nodes_month = path.join(
-                PATH_TO_TIMEFRAME, 'nodes', self.sensor, 'month')
-            file_list = [f for f in listdir(path_to_nodes_month)]
-            last_month = file_list[-1]
-
-            path_to_json = path.join(path_to_nodes_month, last_month)
-            with open(path_to_json, 'r') as data:
-                json_file = json.load(data)
-            data.close()
-
-            self.node_data = pd.DataFrame(json_file)
+            # Same operation for the nodes
+            self.node_data = self.col.collect_from_datalake(
+                time=self.timeframe_str, config_node='all')
 
         elif self.timeframe_str == "trimester":
-            path_to_trimester = path.join(
-                PATH_TO_TIMEFRAME, 'mean', self.sensor, 'trimester')
-            file_list = [f for f in listdir(path_to_trimester)]
-            last_trimester = file_list[-1]
+           # Retrieve the needed data with Collector object
+            my_dict = self.col.collect_from_datalake(time=self.timeframe_str)
+            self.mean_data = pd.DataFrame(my_dict)
 
-            path_to_json = path.join(path_to_trimester, last_trimester)
-            with open(path_to_json, 'r') as data:
-                json_file = json.load(data)
-            data.close()
-
-            self.mean_data = pd.DataFrame(json_file)
-
-            path_to_nodes_trimester = path.join(
-                PATH_TO_TIMEFRAME, 'nodes', self.sensor, 'trimester')
-            file_list = [f for f in listdir(path_to_nodes_trimester)]
-            last_trimester = file_list[-1]
-
-            path_to_json = path.join(path_to_nodes_trimester, last_trimester)
-            with open(path_to_json, 'r') as data:
-                json_file = json.load(data)
-            data.close()
-
-            self.node_data = pd.DataFrame(json_file)
+            # Same operation for the nodes
+            self.node_data = self.col.collect_from_datalake(
+                time=self.timeframe_str, config_node='all')
 
         elif self.timeframe_str == "semester":
-            path_to_semester = path.join(
-                PATH_TO_TIMEFRAME, 'mean', self.sensor, 'semester')
-            file_list = [f for f in listdir(path_to_semester)]
-            last_semester = file_list[-1]
+           # Retrieve the needed data with Collector object
+            my_dict = self.col.collect_from_datalake(time=self.timeframe_str)
+            self.mean_data = pd.DataFrame(my_dict)
 
-            path_to_json = path.join(path_to_semester, last_semester)
-            with open(path_to_json, 'r') as data:
-                json_file = json.load(data)
-            data.close()
-
-            self.mean_data = pd.DataFrame(json_file)
-
-            path_to_nodes_semester = path.join(
-                PATH_TO_TIMEFRAME, 'nodes', self.sensor, 'semester')
-            file_list = [f for f in listdir(path_to_nodes_semester)]
-            last_semester = file_list[-1]
-
-            path_to_json = path.join(path_to_nodes_semester, last_semester)
-            with open(path_to_json, 'r') as data:
-                json_file = json.load(data)
-            data.close()
-
-            self.node_data = pd.DataFrame(json_file)
+            # Same operation for the nodes
+            self.node_data = self.col.collect_from_datalake(
+                time=self.timeframe_str, config_node='all')
 
         elif self.timeframe_str == "year":
-            path_to_year = path.join(
-                PATH_TO_TIMEFRAME, 'mean', self.sensor, 'year')
-            file_list = [f for f in listdir(path_to_year)]
-            last_year = file_list[-1]
+            # Retrieve the needed data with Collector object
+            my_dict = self.col.collect_from_datalake(time=self.timeframe_str)
+            self.mean_data = pd.DataFrame(my_dict)
 
-            path_to_json = path.join(path_to_year, last_year)
-            with open(path_to_json, 'r') as data:
-                json_file = json.load(data)
-            data.close()
-
-            self.mean_data = pd.DataFrame(json_file)
-
-            path_to_nodes_year = path.join(
-                PATH_TO_TIMEFRAME, 'nodes', self.sensor, 'year')
-            file_list = [f for f in listdir(path_to_nodes_year)]
-            last_year = file_list[-1]
-
-            path_to_json = path.join(path_to_nodes_year, last_year)
-            with open(path_to_json, 'r') as data:
-                json_file = json.load(data)
-            data.close()
-
-            self.node_data = pd.DataFrame(json_file)
+            # Same operation for the nodes
+            self.node_data = self.col.collect_from_datalake(
+                time=self.timeframe_str, config_node='all')
