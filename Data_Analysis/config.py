@@ -30,24 +30,12 @@ class Config:
     functioning of the various algorithms of the system  
 
     Also used to define the data analysis workflow.
-
-    Parameters
-    ----------
-    rules : Dict, pandas Series or Dataframe
-        Used to define the rules for the rule checking algorithm.
-    solutions : Dict, pandas Series or Dataframe
-        Used to define basic solutions to display when anomalies are detected.
-    sensors : List or array-like
-        List every sensor type used in the system.
-    nodes : List or array-like
-        List every nodes used in the system.
-    idServer : Dict, pandas Series or Dataframe
-        Used to define the rules for the rule checking algorithm.
-    workflow : List or array-like
-        List of actions to be carried out for data analysis, in chronological order.
     """
 
     def __init__(self):
+        """
+        :rtype: Config
+        """
         # Dictionary of rules for each sensor
         self._rules = conf_file.get("RULES")
 

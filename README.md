@@ -43,3 +43,79 @@ It is preferable to launch it regularly in order to keep the data as up to date 
 ```
 	path/to/env/bin/python3 path/to/harvester.py
 ```
+
+# Run the web application online
+
+The application is hosted on a linux server using: 
+	- gunicorn for WSGI HTTP server
+	- Nginx for web server/proxy
+	- supervisor to facilitate server management
+
+If the set-up for the deployment of the application with supervisor 
+is not completed go to :
+
+```
+	## Set-up and configure the web application
+```
+
+## Allow http/tcp trafic on the server
+
+Opens the port for http/tcp trafic
+
+```
+	sudo ufw allow http/tcp
+```
+
+Be sure that ufw is enabled
+
+```
+	sudo ufw enable
+```
+
+## Control of supervisor for the application
+
+Reload the application
+
+```
+	sudo supervisorctl reload
+```
+
+Start the host for the application
+
+```
+	sudo supervisorctl start
+```
+
+Stop the host for the application
+
+```
+	sudo supervisorctl restart
+```
+
+Restart the host for the application
+
+```
+	sudo supervisorctl restart
+```
+
+To show the list of command of the supervisor
+
+```
+	sudo supervisorctl help
+```
+
+## Restart Nginx 
+
+If the web server needs to be restarted
+
+```
+	sudo systemctl restart nginx
+```
+
+## Set-up and configure the web application
+
+For more details on how to set-up and configure the server to host the web application, see this tutorial :
+
+```
+	https://www.youtube.com/watch?v=goToXTC96Co
+```

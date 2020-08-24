@@ -2,10 +2,11 @@
 
 
 import json
+from os import path, listdir
 from re import search
+
 from numpy import nan
 from pandas import DataFrame, Series
-from os import path, makedirs, listdir
 
 # Set different useful paths
 CUR_PATH = path.dirname(__file__)
@@ -58,8 +59,10 @@ class Collector:
         Parameters
         ----------
         config_node : None, 'all' or String, Default=None
-            Variable to select if we make a query on a specific node of the system, all the nodes or on the mean value of the system
-            if not specified at initialisation of the class, takes the value None and a query for the whole system is made
+            Variable to select if we make a query on a specific node of the system,
+            all the nodes or on the mean value of the system
+            if not specified at initialisation of the class, takes the value None
+            and a query for the whole system is made
             Else, if a node is specified, it will make a query for the node. If 'all' is input, take all the nodes.
 
             :type time: str
@@ -71,7 +74,7 @@ class Collector:
         elif config_node == 'all':
             self.__get_nodes(time)
         else:
-            self.__get_nodedata(config_node, time)
+            self.__get_nodedata(config_node)
 
         return self.__data_dict
 
@@ -91,7 +94,7 @@ class Collector:
         path_to_timeframe = path.join(
             PATH_TO_TIMEFRAME_MEAN, self.__sensor, time)
 
-        if time == 'day':   # If the specified time period is 'day'
+        if time == 'day':  # If the specified time period is 'day'
             # List of all the days in the Data Lake
             day_list = [f for f in listdir(path_to_mean_sensor) if not path.isfile(
                 path.join(path_to_mean_sensor, f))]
@@ -122,7 +125,7 @@ class Collector:
                 self.__data_dict['Timestamps'].append(day_list[-1])
                 self.__data_dict['Values'].append(nan)
 
-        else:   # If the specified time period is not 'day'
+        else:  # If the specified time period is not 'day'
             # List of all the files in the directory for the time period
             # and select the most recent JSON file
             file_list = [f for f in listdir(path_to_timeframe)]
@@ -155,7 +158,7 @@ class Collector:
 
         # Create a query based on regular expressions
         request = '^(\w|-)*' + \
-            '(' + config_node[7:15] + config_node[17:-1] + '.json)$'
+                  '(' + config_node[7:15] + config_node[17:-1] + '.json)$'
 
         # Search for the node in the directory and stops when it is found
         i = 0

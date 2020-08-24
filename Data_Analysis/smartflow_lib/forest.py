@@ -50,7 +50,7 @@ class Forest:
         ----------
         pandas.DataFrame
         """
-        # Instanciate an Isolation Forest object
+        # Instantiate an Isolation Forest object
         # and provide him with the dataset to be analysed
         model = IsolationForest(
             n_estimators=self.__esti, max_samples=self.__max_s, contamination=self.__cont)

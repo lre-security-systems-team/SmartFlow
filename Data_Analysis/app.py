@@ -49,12 +49,14 @@ class Webapp:
 
 web = Webapp()
 
+
 # Home page
 
 
 @app.route('/')
 def index():
     return render_template('index.html')
+
 
 # Dashboard page
 
@@ -81,13 +83,14 @@ def dashboard():
     # If there is no anomaly
     if web.df.empty:
         titles = 'There are no anomalies for the rules detected on ' + \
-            web.active_sensor + ' for this timeframe'
+                 web.active_sensor + ' for this timeframe'
         solution = None
     else:  # If there are anomalies
         titles = 'False'
         solution = web.solutions[web.active_sensor]
 
-    return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list, tables=[web.df.to_html(classes='data')], titles=titles, solution=solution)
+    return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list,
+                           tables=[web.df.to_html(classes='data')], titles=titles, solution=solution)
 
 
 """ TO SELECT TEMPERATURE """
@@ -148,7 +151,7 @@ def timeframe():
 
 
 @app.route("/data.png")
-def plot_sensordata():
+def plot_sensor_data():
     # Retrieves the image of the graph of the evolution of the data
     plot = conf.workflow[-1]
     return plot
@@ -166,13 +169,14 @@ def show_rules():
 
     if web.df.empty:
         titles = 'There are no anomalies for the rules detected on ' + \
-            web.active_sensor + ' for this timeframe'
+                 web.active_sensor + ' for this timeframe'
         solution = None
     else:
         titles = 'False'
         solution = web.solutions[web.active_sensor]
 
-    return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list, tables=[web.df.to_html(classes='data')], titles=titles, solution=solution)
+    return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list,
+                           tables=[web.df.to_html(classes='data')], titles=titles, solution=solution)
 
 
 @app.route('/dashboard/nodes/')
@@ -184,13 +188,14 @@ def show_nodes():
 
     if web.df.empty:
         titles = 'There are no anomalies for nodes detected on ' + \
-            web.active_sensor + ' for this timeframe'
+                 web.active_sensor + ' for this timeframe'
         solution = None
     else:
         titles = 'False'
         solution = web.solutions[web.active_sensor]
 
-    return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list, tables=[web.df.to_html(classes='data')], titles=titles, solution=solution)
+    return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list,
+                           tables=[web.df.to_html(classes='data')], titles=titles, solution=solution)
 
 
 @app.route('/dashboard/forest/')
@@ -202,13 +207,14 @@ def show_forest():
 
     if web.df.empty:
         titles = 'There are no outliers detected on ' + \
-            web.active_sensor + ' for this timeframe'
+                 web.active_sensor + ' for this timeframe'
         solution = None
     else:
         titles = 'False'
         solution = web.solutions[web.active_sensor]
 
-    return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list, tables=[web.df.to_html(classes='data')], titles=titles, solution=solution)
+    return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list,
+                           tables=[web.df.to_html(classes='data')], titles=titles, solution=solution)
 
 
 if __name__ == "__main__":

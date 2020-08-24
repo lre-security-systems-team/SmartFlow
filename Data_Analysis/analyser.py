@@ -38,7 +38,7 @@ class Analyser:
         Defines over which time period the analysis is performed
     workflow_collector : Collector object
         Object used to collect data from a Data Lake
-    workflow_forest : Forest objetc
+    workflow_forest : Forest object
         Object used for isolation forest algorithms
     """
 
@@ -102,7 +102,7 @@ class Analyser:
         x_anomaly = self.rules_anomaly['Timestamps']
         y_anomaly = self.rules_anomaly['Values']
 
-        # Instancies the projector class used for data display
+        # Instancing the projector class used for data display
         proj = pr.Projector(x, y, x_anomaly, y_anomaly,
                             sensor, self.timeframe_list)
         picture = proj._displayAnalyses()
@@ -170,8 +170,11 @@ class Analyser:
             # There is an anomaly if the light sensor is over 100
             # when we're out of the facility's opening hours
             try:
-                self.rules_anomaly['anomaly'] = self.rules_anomaly['Timestamps'].apply(lambda x: -1 if((datetime.strptime(x[11:19], '%H:%M:%S').time() < open_time or datetime.strptime(
-                    x[11:19], '%H:%M:%S').time() > close_time) and self.rules_anomaly['Values'].iloc[self.rules_anomaly[self.rules_anomaly['Timestamps'] == x].index].item() > 100) else 1)
+                self.rules_anomaly['anomaly'] = self.rules_anomaly['Timestamps'].apply(
+                    lambda x: -1 if ((datetime.strptime(x[11:19], '%H:%M:%S').time() < open_time or datetime.strptime(
+                        x[11:19], '%H:%M:%S').time() > close_time) and self.rules_anomaly['Values'].iloc[
+                                         self.rules_anomaly[
+                                             self.rules_anomaly['Timestamps'] == x].index].item() > 100) else 1)
             except ValueError:
                 self.rules_anomaly['anomaly'] = self.rules_anomaly['Timestamps'].apply(
                     lambda x: 1)
@@ -179,8 +182,11 @@ class Analyser:
             # There is an anomaly if the presence sensor is over 0.0001
             # when we're out of the facility's opening hours
             try:
-                self.rules_anomaly['anomaly'] = self.rules_anomaly['Timestamps'].apply(lambda x: -1 if((datetime.strptime(x[11:19], '%H:%M:%S').time() < open_time or datetime.strptime(
-                    x[11:19], '%H:%M:%S').time() > close_time) and self.rules_anomaly['Values'].iloc[self.rules_anomaly[self.rules_anomaly['Timestamps'] == x].index].item() > 0.0001) else 1)
+                self.rules_anomaly['anomaly'] = self.rules_anomaly['Timestamps'].apply(
+                    lambda x: -1 if ((datetime.strptime(x[11:19], '%H:%M:%S').time() < open_time or datetime.strptime(
+                        x[11:19], '%H:%M:%S').time() > close_time) and self.rules_anomaly['Values'].iloc[
+                                         self.rules_anomaly[
+                                             self.rules_anomaly['Timestamps'] == x].index].item() > 0.0001) else 1)
             except ValueError:
                 self.rules_anomaly['anomaly'] = self.rules_anomaly['Timestamps'].apply(
                     lambda x: 1)
@@ -292,8 +298,6 @@ class Analyser:
         Collector : Class to retrieve data from the Data Lake
             located in smartflow_lib/collector.py
         """
-        path_to_mean_sensor = path.join(PATH_TO_DATA_MEAN, self.sensor)
-        path_to_sensor_nodes = path.join(PATH_TO_DATA_NODES, self.sensor)
 
         if self.timeframe_str == "day":
             # Retrieve the needed data with Collector object
@@ -323,7 +327,7 @@ class Analyser:
                 time=self.timeframe_str, config_node='all')
 
         elif self.timeframe_str == "trimester":
-           # Retrieve the needed data with Collector object
+            # Retrieve the needed data with Collector object
             my_dict = self.col.collect_from_datalake(time=self.timeframe_str)
             self.mean_data = pd.DataFrame(my_dict)
 
@@ -332,7 +336,7 @@ class Analyser:
                 time=self.timeframe_str, config_node='all')
 
         elif self.timeframe_str == "semester":
-           # Retrieve the needed data with Collector object
+            # Retrieve the needed data with Collector object
             my_dict = self.col.collect_from_datalake(time=self.timeframe_str)
             self.mean_data = pd.DataFrame(my_dict)
 

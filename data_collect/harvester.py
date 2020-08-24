@@ -69,7 +69,7 @@ class Harvest:
     def last_day(self, last_date):
         self.__last_day = last_date
 
-    # ------------------------------ METHODS TO RETRIEVE DATA FROM THE SERVER AND SAVE THEM IN .JSON ------------------------------
+    # ------------------------ METHODS TO RETRIEVE DATA FROM THE SERVER AND SAVE THEM IN .JSON ------------------------
     def fetch(self):
         """
         Method to connect to the data server, retrieve data from Elasticsearch indices
