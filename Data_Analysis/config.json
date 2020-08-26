@@ -12,7 +12,13 @@
     "LQ//Gpm8KM3nQex+gj9GqvW05jKp3yJ9YwEcYUWnzc0="
   ],
   "RULES": {},
-  "SOLUTIONS": {},
+  "SOLUTIONS": {
+    "temperature": "If the temperature is too high, open the windows or switch on the air conditioning. If the temperature is too low, switch on the radiators.\nIn case of a machine overheating, call qualified personnel to operate the machine.",
+    "humidity": "If the humidity is too high, check the ventilation systems and water pipes. If the humidity is too low, reduce the heating power.",
+    "light": "If the light level is too high outside the building's opening hours, make sure the lights are turned off before leaving the rooms.\nIf the lights are on because of an after-hours presence, call security.",
+    "pir": "If a presence is detected outside of the opening hours of the facility, call security.",
+    "sound": "If the sound level is too high due to a faulty machine, call qualified personnel to operate the machine."
+  },
   "NODES": [
     "node: \"zigduino\\-1\"",
     "node: \"zigduino\\-2\"",
@@ -84,5 +90,7 @@
     "node: \"zigduino\\-68\"",
     "node: \"zigduino\\-69\""
   ],
-  "FIRST_DAY_CLUSTER": "2018-04-13"
+  "FIRST_DAY_CLUSTER": "2018-04-13",
+  "OPEN_HOUR": "06:00",
+  "CLOSE_HOUR": "19:30"
 }

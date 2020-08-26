@@ -9,6 +9,21 @@
         left: 400px;
     }
 </style>
+
+<style>
+    .anomaly {
+        position: relative;
+        bottom: 575px;
+    }
+</style>
+
+<style>
+    .solutions {
+        position: absolute;
+        top: 955px;
+        left: 900px;
+    }
+</style>
 {% endblock %}
 
 
@@ -16,7 +31,7 @@
 <br>
 <div>
     <h1 style="display:inline">SmartFlow Dashboard</h1>
-    <a style="display:inline" class="btn btn-success float-right" href="/">Go back</a>
+    <a style="display:inline" class="btn btn-success float-right" href="/">Return to home page</a>
 </div>
 <br><br><br><br>
 
@@ -52,20 +67,23 @@
     <img src="/data.png" alt={{sensor_plot}} height="700">
 </div>
 
-
+<div class="anomaly">
+    <a class='btn btn-success' style="display:inline" href='/dashboard/rules/'>Rules anomalies</a>
+    <a class='btn btn-success' style="display:inline" href='/dashboard/nodes/'>Nodes anomalies</a>
+    <a class='btn btn-success' style="display:inline" href='/dashboard/forest/'>Isolation Forest</a>
+    <br><br>
+    {% if titles == 'False' %}
+    {% for table in tables %}
+    {{ table|safe }}
+    {% endfor %}
+    {% else %}
+    <b>{{ titles }}</b>
+    {% endif %}
+</div>
+<div class="solutions">
+    {% if titles == 'False' %}
+    <h4>Solutions</h4>
+    {{ solution }}
+    {% endif %}
+</div>
 {% endblock %}
-
-<!--
-        <div class="btn-group-vertical" role="group" aria-label="Group of buttons">
-            <a type="button" class="btn btn-primary" href="/temperature/">Temperature sensors</a>
-            <br><br>
-            <a type="button" class="btn btn-primary" href="/humidity/">Humidity sensors</a>
-            <br><br>
-            <a type="button" class="btn btn-primary" href="/light/">Light sensors</a>
-            <br><br>
-            <a type="button" class="btn btn-primary" href="/sound/">Sound sensors</a>
-            <br><br>
-            <a type="button" class="btn btn-primary" href="/pir/">Presence sensors</a>
-            <br><br>
-        </div>
--->

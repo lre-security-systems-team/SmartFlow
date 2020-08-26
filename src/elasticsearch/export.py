@@ -6,8 +6,8 @@ from elasticsearch import Elasticsearch
 import urllib3
 
 SERVER = 'bics-es.u-strasbg.fr'
-LOGIN = 'my_login'
-PASSWORD = 'my_passwd'
+LOGIN = 'my_login' 
+PASSWORD = 'my_passwd' 
 
 Q_IBAT_DEMO = {
     "size": 0,
@@ -59,10 +59,10 @@ try:
         use_ssl=True,
         verify_certs=False
     )
-    print "Connected", es.info()
+    print("Connected", es.info())
 except Exception as ex:
-    print "Error:", ex
+    print("Error:", ex)
 
 # Search request
 result = es.search(index="ibat-*", body=Q_IBAT_DEMO, size=0)
-print result
+print(result)
