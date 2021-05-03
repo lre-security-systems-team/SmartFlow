@@ -6,8 +6,8 @@ from elasticsearch import Elasticsearch
 import urllib3
 
 SERVER = 'bics-es.u-strasbg.fr'
-LOGIN = 'my_login' 
-PASSWORD = 'my_passwd' 
+LOGIN = 'my_login'
+PASSWORD = 'my_passwd'
 
 Q_IBAT_DEMO = {
     "size": 0,
@@ -17,8 +17,8 @@ Q_IBAT_DEMO = {
             {
                 "range": {
                     "@timestamp": {
-                        "gte": "2019-03-01T00:00:00Z",
-                        "lte": "2019-03-02T00:00:00Z"
+                        "gte": "2021-02-22T14:00:00Z",
+                        "lte": "2019-02-22T14:30:00Z"
                     }
                 }
             },
