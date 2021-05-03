@@ -5,8 +5,23 @@ import json
 from os import path, listdir
 from re import search
 
+import sys,time
 from numpy import nan
-from pandas import DataFrame, Series
+import pandas
+import pathlib
+from datetime import datetime, date, timedelta
+import re
+import findspark
+findspark.init()
+import pyspark_cassandra
+import pyspark
+from pyspark import *
+from pyspark.sql import *
+from pyspark.sql.functions import *
+import pyspark.sql.functions as F
+from cassandra.cluster import Cluster
+from pyspark.sql.types import TimestampType
+
 
 # Set different useful paths
 CUR_PATH = path.dirname(__file__)
@@ -26,6 +41,18 @@ with open(PATH_TO_CONFIG, 'r') as config_file:
     conf_file = json.load(config_file)
 config_file.close()
 
+@udf
+def f_minute(timestamp):
+    x = datetime.fromtimestamp(timestamp/1000)
+    x = datetime(year=x.year,month=x.month,day=x.day,hour=x.hour,minute=x.minute,second=0)
+    y = datetime.timestamp(x)
+    return y
+@udf
+def five_minute(timestamp):
+    x = datetime.fromtimestamp(timestamp/1000)
+    x = datetime(year=x.year,month=x.month,day=x.day,hour=x.hour,minute=(x.minute//5)*5,second=0)
+    y = datetime.timestamp(x)
+    return y
 
 class Collector:
     """
@@ -48,13 +75,29 @@ class Collector:
         self.__nodes = conf_file.get("NODES")
 
         # Dictionary containing the data used for analysis
-        self.__data_dict = {}
+        self.__data_dict = pandas.DataFrame()
+        # Define the cassandra server address , localhost if none
+        self.cluster = Cluster()
+        # Define the cassandra keyspace
+        self.__keyspace = conf_file.get("KEYSPACE")
+        self.session= self.cluster.connect(self.__keyspace)
+        #Initialise spark
+        self.conf=SparkConf()
+        self.conf.set("spark.master","local[*]")
+        self.conf.set("spark.app.name","exampleApp")
+        self.sc= SparkContext.getOrCreate(conf=self.conf)
+        self.sc.setLogLevel("ERROR")
+        self.spark = SparkSession.builder.appName("SQL Example").master("local[*]")\
+        .config("spark.sql.catalog.history", "com.datastax.spark.connector.datasource.CassandraCatalog")\
+        .config("spark.cassandra.connection.host", "localhost")\
+        .config("spark.sql.extensions", "com.datastax.spark.connector.CassandraSparkExtensions")\
+        .getOrCreate()
 
     def collect_from_datalake(self, time, config_node=None):
         """
-        Function to retrieve raw data saved in JSON format, 
-        isolate useful data for analysis and return them into a dictionary, 
-        or Dataframe if config_node == 'all'.
+        Function to retrieve raw data saved in JSON format,
+        isolate useful data for analysis and return them into a dictionary,
+        or pandas.DataFrame if config_node == 'all'.
 
         Parameters
         ----------
@@ -78,16 +121,150 @@ class Collector:
 
         return self.__data_dict
 
+    def select_yesterday_mean_by_minute(self):
+        """
+        Method to select and aggregate yesterday values as mean by minute
+        """
+        self.__data_dict = {'Timestamps':[],'Values':[]}
+        yesterday = date.today() - timedelta(days=1)
+        df=self.spark.sql('SELECT timestamps, value FROM \
+                    history.' + self.__keyspace + '.' + self.__sensor + ' WHERE year = '
+                    + str(yesterday.year) + ' and month = ' + str(yesterday.month) +
+                    ' and day = ' + str(yesterday.day))
+        #add a column by minute
+        df2 = df.withColumn('minute',f_minute(df['timestamps']))
+        onemin_df = df2.groupBy("minute").agg(mean("value").alias("mean")).collect()
+
+        for elm in onemin_df:
+            self.__data_dict['Values'].append(elm[1])
+            self.__data_dict['Timestamps'].append(datetime.fromtimestamp(float(elm[0])))
+
+#To set in the collector class
+    def select_mean_by_five_minute(self,periode):
+        """
+        Method to select and aggregate values on a period as mean by minute
+
+        Parameters
+        ----------
+        periode type str : to specify the period to display
+        on the web application
+
+        """
+        start_time = time.time()
+        self.__data_dict = {'Timestamps':[],'Values':[]}
+        yesterday = date.today() - timedelta(days=1)
+        today = datetime(year=datetime.today().year,month=datetime.today().month,day=datetime.today().day,
+                                   hour=0,minute=0,second=0)
+        if periode == 'year':
+            start_date_ts= datetime.timestamp(today)*1000 - 31536000000
+            df=self.spark.sql('SELECT timestamps, value FROM \
+                        history.' + self.__keyspace + '.' + self.__sensor + ' WHERE timestamps >= '
+                        + str(start_date_ts))
+        elif periode == 'semester':
+            start_date_ts= datetime.timestamp(today)*1000 - 15552000000
+            df=self.spark.sql('SELECT timestamps, value FROM \
+                        history.' + self.__keyspace + '.' + self.__sensor + ' WHERE timestamps >= '
+                        + str(start_date_ts))
+        elif periode == 'trimester':
+            start_date_ts= datetime.timestamp(today)*1000 - 7776000000
+            df=self.spark.sql('SELECT timestamps, value FROM \
+                        history.' + self.__keyspace + '.' + self.__sensor + ' WHERE timestamps >= '
+                        + str(start_date_ts))
+        elif periode == 'month':
+           start_date_ts= datetime.timestamp(today)*1000 - 2592000000
+           df=self.spark.sql('SELECT timestamps, value FROM \
+                        history.' + self.__keyspace + '.' + self.__sensor + ' WHERE timestamps >= '
+                        + str(start_date_ts))
+        elif periode == 'week':
+            start_date_ts= datetime.timestamp(today)*1000 - 604800000
+            df=self.spark.sql('SELECT timestamps, value FROM \
+                        history.' + self.__keyspace + '.' + self.__sensor + ' WHERE timestamps >= '
+                        + str(start_date_ts))
+
+        else :
+            df=self.spark.sql('SELECT timestamps, value FROM \
+                        history.' + self.__keyspace + '.' + self.__sensor + ' WHERE year = '
+                        + str(yesterday.year) + ' and month = ' + str(yesterday.month) +
+                        ' and day = ' + str(yesterday.day))
+
+
+        # add a column to bucket by date at minute
+        df2 = df.withColumn('minute',five_minute(df['timestamps']))
+        # aggregate the data
+        df2 = df2.groupBy("minute").agg(mean("value").alias("mean"))
+        onemin_df = df2.sort("minute").collect()
+        for elm in onemin_df:
+            self.__data_dict['Values'].append(elm[1])
+            self.__data_dict['Timestamps'].append(datetime.fromtimestamp(float(elm[0])))
+        print ("--- %s seconds --- to select_mean" %((time.time() - start_time)/10))
+
+
+    def select_mean_by_minute(self,periode):
+        """
+        Method to select and aggregate values on a period as mean by minute
+
+        Parameters
+        ----------
+        periode type str : to specify the period to display
+        on the web application
+
+        """
+        self.__data_dict = {'Timestamps':[],'Values':[]}
+        yesterday = date.today() - timedelta(days=1)
+        today = datetime(year=datetime.today().year,month=datetime.today().month,day=datetime.today().day,
+                                   hour=0,minute=0,second=0)
+        if periode == 'year':
+            start_date_ts= datetime.timestamp(today)*1000 - 31536000000
+            df=self.spark.sql('SELECT timestamps, value FROM \
+                        history.' + self.__keyspace + '.' + self.__sensor + ' WHERE timestamps >= '
+                        + str(start_date_ts))
+        elif periode == 'semester':
+            start_date_ts= datetime.timestamp(today)*1000 - 15552000000
+            df=self.spark.sql('SELECT timestamps, value FROM \
+                        history.' + self.__keyspace + '.' + self.__sensor + ' WHERE timestamps >= '
+                        + str(start_date_ts))
+        elif periode == 'trimester':
+            start_date_ts= datetime.timestamp(today)*1000 - 7776000000
+            df=self.spark.sql('SELECT timestamps, value FROM \
+                        history.' + self.__keyspace + '.' + self.__sensor + ' WHERE timestamps >= '
+                        + str(start_date_ts))
+        elif periode == 'month':
+           start_date_ts= datetime.timestamp(today)*1000 - 2592000000
+           df=self.spark.sql('SELECT timestamps, value FROM \
+                        history.' + self.__keyspace + '.' + self.__sensor + ' WHERE timestamps >= '
+                        + str(start_date_ts))
+        elif periode == 'week':
+            start_date_ts= datetime.timestamp(today)*1000 - 604800000
+            df=self.spark.sql('SELECT timestamps, value FROM \
+                        history.' + self.__keyspace + '.' + self.__sensor + ' WHERE timestamps >= '
+                        + str(start_date_ts))
+
+        else :
+            df=self.spark.sql('SELECT timestamps, value FROM \
+                        history.' + self.__keyspace + '.' + self.__sensor + ' WHERE year = '
+                        + str(yesterday.year) + ' and month = ' + str(yesterday.month) +
+                        ' and day = ' + str(yesterday.day))
+
+
+        # add a column to bucket by date at minute
+        df2 = df.withColumn('minute',f_minute(df['timestamps']))
+        # aggregate the data
+        df2 = df2.groupBy("minute").agg(mean("value").alias("mean"))
+        onemin_df = df2.sort("minute").collect()
+        for elm in onemin_df:
+            self.__data_dict['Values'].append(elm[1])
+            self.__data_dict['Timestamps'].append(datetime.fromtimestamp(float(elm[0])))
     def __get_meandata(self, time):
         """
         Method to retrieve data from one type of sensor over one day
 
         Parameters
         ----------
-        time : 
+        time :
             Defines the time period over which the data is to be retrieved
         """
-
+        self.select_mean_by_five_minute(time)
+        """ #old
         path_to_mean_sensor = path.join(
             PATH_TO_DATA_MEAN_DIRECTORY, self.__sensor)
 
@@ -95,36 +272,7 @@ class Collector:
             PATH_TO_TIMEFRAME_MEAN, self.__sensor, time)
 
         if time == 'day':  # If the specified time period is 'day'
-            # List of all the days in the Data Lake
-            day_list = [f for f in listdir(path_to_mean_sensor) if not path.isfile(
-                path.join(path_to_mean_sensor, f))]
-            # List of all the files in the latest directory i.e. the last day
-            day_json = [f for f in listdir(
-                path.join(path_to_mean_sensor, day_list[-1]))]
-
-            # Creates a path to the raw data for the day and loads it
-            # in a dictionary
-            path_to_json = path.join(
-                path_to_mean_sensor, day_list[-1], day_json[-1])
-            with open(path_to_json, 'r') as data:
-                json_file = json.load(data)
-            data.close()
-
-            # Isolate the list of dictionaries
-            # where the useful data are in the raw data dictionary
-            buckets = json_file['aggregations']['sensor']['buckets']
-
-            # Retrieves the timestamp and data for each dictionary
-            self.__data_dict = {'Timestamps': [], 'Values': []}
-            try:
-                for dic in buckets:
-                    self.__data_dict['Timestamps'].append(
-                        dic['timestamps'].get('value_as_string'))
-                    self.__data_dict['Values'].append(dic['data']['value'])
-            except IndexError:  # except if the list is empty
-                self.__data_dict['Timestamps'].append(day_list[-1])
-                self.__data_dict['Values'].append(nan)
-
+            self.select_yesterday_mean_by_minute()
         else:  # If the specified time period is not 'day'
             # List of all the files in the directory for the time period
             # and select the most recent JSON file
@@ -136,6 +284,7 @@ class Collector:
             with open(path_to_json, 'r') as data:
                 self.__data_dict = json.load(data)
             data.close()
+            """
 
     def __get_nodedata(self, config_node):
         """
@@ -143,7 +292,7 @@ class Collector:
 
         Parameters
         ----------
-        config_node : 
+        config_node :
             Defines which node is to be retrieved
         """
 
@@ -193,82 +342,52 @@ class Collector:
 
     def __get_nodes(self, time):
         """
-        Method to retrieve sensor type data from all the nodes 
+        Method to retrieve sensor type data from all the nodes
         over a specified time period
 
         Parameters
         ----------
-        time : 
+        time :
             Defines the time period over which the data is to be retrieved
         """
+        self.__data_dict = {'Timestamps':[],'Values':[]}
 
-        path_to_sensor_nodes = path.join(
-            PATH_TO_DATA_NODES_DIRECTORY, self.__sensor)
-        path_to_timeframe = path.join(
-            PATH_TO_TIMEFRAME_NODES, self.__sensor, time)
+        yesterday = date.today() - timedelta(days=1)
+        today = datetime(year=datetime.today().year,month=datetime.today().month,day=datetime.today().day,
+                                   hour=0,minute=0,second=0)
+        if time == 'year':
+            start_date_ts= datetime.timestamp(today)*1000 - 31536000000
+            df=self.spark.sql('SELECT timestamps, value FROM \
+                        history.' + self.__keyspace + '.' + self.__sensor + ' WHERE timestamps >= '
+                        + str(start_date_ts))
+        elif time == 'semester':
+            start_date_ts= datetime.timestamp(today)*1000 - 15552000000
+            df=self.spark.sql('SELECT timestamps, value FROM \
+                        history.' + self.__keyspace + '.' + self.__sensor + ' WHERE timestamps >= '
+                        + str(start_date_ts))
+        elif time == 'trimester':
+            start_date_ts= datetime.timestamp(today)*1000 - 7776000000
+            df=self.spark.sql('SELECT timestamps, value FROM \
+                        history.' + self.__keyspace + '.' + self.__sensor + ' WHERE timestamps >= '
+                        + str(start_date_ts))
+        elif time == 'month':
+           start_date_ts= datetime.timestamp(today)*1000 - 2592000000
+           df=self.spark.sql('SELECT timestamps, value FROM \
+                        history.' + self.__keyspace + '.' + self.__sensor + ' WHERE timestamps >= '
+                        + str(start_date_ts))
+        elif time == 'week':
+            start_date_ts= datetime.timestamp(today)*1000 - 604800000
+            df=self.spark.sql('SELECT timestamps, value FROM \
+                        history.' + self.__keyspace + '.' + self.__sensor + ' WHERE timestamps >= '
+                        + str(start_date_ts))
 
-        if time == 'day':  # If the specified time period is 'day'
-            # List of all the days in the Data Lake
-            day_list_nodes = [f for f in listdir(path_to_sensor_nodes) if not path.isfile(
-                path.join(path_to_sensor_nodes, f))]
-
-            # List of all the nodes in the latest directory i.e. the last day
-            path_to_folder = path.join(
-                path_to_sensor_nodes, day_list_nodes[-1])
-            day_json_nodes = [f for f in listdir(path_to_folder)]
-
-            # Creates a path to the raw data for the first node
-            # and loads it in a dictionary
-            path_to_node_1 = path.join(path_to_folder, day_json_nodes[0])
-            with open(path_to_node_1, 'r') as data_node_1:
-                data_nodes_1_raw = json.load(data_node_1)
-            data_node_1.close()
-
-            # Isolate the list of dictionaries
-            # where the useful data are in the raw data dictionary
-            buckets = data_nodes_1_raw['aggregations']['sensor']['buckets']
-            dict_node = {'Timestamps': [], self.__nodes[0]: []}
-            try:
-                for dic in buckets:
-                    dict_node['Timestamps'].append(
-                        dic['timestamps'].get('value_as_string'))
-                    dict_node[self.__nodes[0]].append(dic['data']['value'])
-            except IndexError:  # except if the list is empty
-                dict_node['Timestamps'].append(day_list_nodes[-1])
-                dict_node[self.__nodes[0]].append(nan)
-            # Convert the dictionary in pandas.Dataframe
-            # for a better management of the addition of data
-            self.__data_dict = DataFrame(dict_node)
-
-            # Repeat the operation for the other nodes
-            for node in self.__nodes[1:]:
-                path_to_node = path.join(
-                    path_to_folder, day_json_nodes[self.__nodes.index(node)])
-
-                with open(path_to_node) as node_json:
-                    data_nodes_raw = json.load(node_json)
-                node_json.close()
-
-                buckets = data_nodes_raw['aggregations']['sensor']['buckets']
-                sr = Series([], name=node, dtype=float)
-                for dic in buckets:
-                    sr.loc[buckets.index(dic)] = dic['data']['value']
-
-                # The data for each node are stored in pandas Series
-                # that can be added to the dataframe
-                # This operation is useful because if a node has less data due to an error,
-                # the insertion in the dataframe will fill the gaps with the value 'NaN'.
-                self.__data_dict.insert(loc=len(self.__data_dict.columns),
-                                        column=sr.name, value=sr)
-        else:  # If the specified time period is not 'day'
-            # List of all the files in the directory for the time period
-            # and select the most recent JSON file
-            file_list = [f for f in listdir(path_to_timeframe)]
-            last_timeframe = file_list[-1]
-
-            # Creates the path for the JSON file and loads it in a dictionary
-            path_to_json = path.join(path_to_timeframe, last_timeframe)
-            with open(path_to_json, 'r') as data:
-                dict_node = json.load(data)
-            data.close()
-            self.__data_dict = DataFrame(dict_node)
+        else :
+            df=self.spark.sql('SELECT timestamps, value FROM \
+                        history.' + self.__keyspace + '.' + self.__sensor + ' WHERE year = '
+                        + str(yesterday.year) + ' and month = ' + str(yesterday.month) +
+                        ' and day = ' + str(yesterday.day))
+        node_df = df.collect()
+        for elm in node_df:
+            self.__data_dict['Values'].append(elm[1])
+            self.__data_dict['Timestamps'].append(datetime.fromtimestamp(float(elm[0])/1000))
+        self.__data_dict = pandas.DataFrame(self.__data_dict)

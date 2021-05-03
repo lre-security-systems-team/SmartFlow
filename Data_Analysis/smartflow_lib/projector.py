@@ -6,7 +6,7 @@ from io import BytesIO
 from flask import Response
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_agg import FigureCanvasAgg
-
+import matplotlib.dates as md
 
 class Projector:
     """
@@ -64,12 +64,12 @@ class Projector:
 
     def _displayAnalyses(self):
         """
-        Graphs the data evolution and rule anomalies 
+        Graphs the data evolution and rule anomalies
         over the given time period.
 
         Returns
         ----------
-        Returns an image/png displayable on a Flask app       
+        Returns an image/png displayable on a Flask app
         """
         # Set the style of the plot using seaborn style gallery
         sns.set(style='ticks')
@@ -79,50 +79,30 @@ class Projector:
         if len(self.__timeframe) == 1:  # If we display one day
             self.__axis.set_title(
                 self.__sensor + " sensors' data on the " + self.__timeframe[0])
+            ax=plt.gca()
+            xfmt = md.DateFormatter('%H:%M:%S')
+            ax.xaxis.set_major_formatter(xfmt)
         else:  # If we display more than one day
             self.__axis.set_title(self.__sensor + " sensors' data from " +
                                   self.__timeframe[0] + " to " + self.__timeframe[-1])
+            ax=plt.gca()
+            xfmt = md.DateFormatter('%Y-%m-%d')
+            ax.xaxis.set_major_formatter(xfmt)
 
         self.__axis.set_ylabel(self.__sensor + " level")
 
         # Isolate the timetable in the timestamps,
         # [11:-1] allows to select between the 11th and the penultimate
         # characters on the string
-        timetable = []
-        for timestamp in self.__x:
-            if timestamp is None:
-                timetable.append('NaN')
-            else:
-                if len(self.__timeframe) == 1:
-                    # If we display one day, only take the hour and minute
-                    timetable.append(timestamp[11:16])
-                else:
-                    # If we display more than one day,
-                    # also take the date
-                    timetable.append(timestamp[:16])
-
-        # Same operation for the x_anomaly axis
-        timetable_anomalies = []
-        for timestamp in self.__x_anomaly:
-            if timestamp is None:
-                pass
-            else:
-                if len(self.__timeframe) == 1:
-                    # If we display one day, only take the hour and minute
-                    timetable_anomalies.append(timestamp[11:16])
-                else:
-                    # If we display more than one day,
-                    # also take the date
-                    timetable_anomalies.append(timestamp[:16])
 
         # Plot the graph for the data with the timetable in ordinate
         # and the sensor's data in abscissa
-        self.__axis.plot(timetable, self.__y, '.-',
+        self.__axis.plot(self.__x, self.__y, '.',
                          color=sns.xkcd_rgb["royal blue"], label=self.__sensor)
 
         # Plot the graph for the anomalies with the timetable in ordinate
         # and the sensor's data in abscissa
-        self.__axis.plot(timetable_anomalies, self.__y_anomaly, '.',
+        self.__axis.plot(self.__x_anomaly, self.__y_anomaly, '.',
                          color=sns.xkcd_rgb["bright red"], label='rules\' anomalies')
 
         # Set a multiple depending on the selected time period
@@ -145,11 +125,11 @@ class Projector:
         displayed_ticks = []
         for t in range(len(self.__x)):
             if t == 0:
-                displayed_ticks.append(timetable[t])
+                displayed_ticks.append(self.__x[t])
             elif t % multiple == 0:
-                displayed_ticks.append(timetable[t])
+                displayed_ticks.append(self.__x[t])
             elif t == len(self.__x) - 1:
-                displayed_ticks.append(timetable[t])
+                displayed_ticks.append(self.__x[t])
         self.__axis.set_xticks(displayed_ticks)
 
         # Set the font size and rotation of the x axis ticks

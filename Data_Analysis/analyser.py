@@ -8,6 +8,16 @@ from numpy import nan
 from re import search
 from os import path, listdir, makedirs
 from datetime import datetime, date, timedelta
+import re
+import findspark
+findspark.init()
+import pyspark_cassandra
+import pyspark
+from pyspark import *
+from pyspark.sql import *
+from pyspark.sql.functions import *
+from py4j.protocol import Py4JJavaError
+from cassandra.cluster import Cluster
 
 # Set different useful paths
 CUR_PATH = path.dirname(__file__)
@@ -25,7 +35,7 @@ config_file.close()
 
 class Analyser:
     """
-    Class used for data analysis. 
+    Class used for data analysis.
     Has several functions for data processing
 
     Parameters
@@ -70,6 +80,24 @@ class Analyser:
         for node in self.nodes[1:]:
             self.node_data[node] = []
 
+        # Define the cassandra server address , localhost if none
+        self.cluster = Cluster()
+        # Define the cassandra keyspace
+        self.__keyspace = conf_file.get("KEYSPACE")
+        self.session= self.cluster.connect(self.__keyspace)
+
+        # Initialise spark
+        self.conf=SparkConf()
+        self.conf.set("spark.master","local[*]")
+        self.conf.set("spark.app.name","exampleApp")
+        self.sc= SparkContext.getOrCreate(conf=self.conf)
+        self.sc.setLogLevel("ERROR")
+        self.spark = SparkSession.builder.appName("SQL Example").master("local[*]")\
+        .config("spark.sql.catalog.history", "com.datastax.spark.connector.datasource.CassandraCatalog")\
+        .config("spark.cassandra.connection.host", "localhost")\
+        .config("spark.sql.extensions", "com.datastax.spark.connector.CassandraSparkExtensions")\
+        .getOrCreate()
+
         # Function used to set the timeframe_list variable
         self.__set_timeframe()
 
@@ -86,11 +114,12 @@ class Analyser:
         self.rules_anomaly = pd.DataFrame()
         self.forest_anomaly = pd.DataFrame()
 
+
     # ------------------------------ Display function ------------------------------
 
     def display_chart(self, sensor):
         """
-        Graphs the data evolution and rule anomalies 
+        Graphs the data evolution and rule anomalies
         over the given time period.
         Returns an image/png displayable on a Flask app
         """
@@ -144,8 +173,8 @@ class Analyser:
 
     def verify_rules(self):
         """
-        Analyzes the dataframe and checks if any data does not comply 
-        with the established rules. 
+        Analyzes the dataframe and checks if any data does not comply
+        with the established rules.
         """
         # Defines the opening and closing time of the facility
         # Convert the hours from str type to datetime object
@@ -154,7 +183,6 @@ class Analyser:
 
         # Clone the mean_data dataframe to analyse it without causing change to it
         self.rules_anomaly = self.mean_data.dropna()
-
         # Create a new column 'anomaly'
         # where each row is either -1 in case of an anomaly
         # or 1 if there is no anomaly
@@ -171,8 +199,8 @@ class Analyser:
             # when we're out of the facility's opening hours
             try:
                 self.rules_anomaly['anomaly'] = self.rules_anomaly['Timestamps'].apply(
-                    lambda x: -1 if ((datetime.strptime(x[11:19], '%H:%M:%S').time() < open_time or datetime.strptime(
-                        x[11:19], '%H:%M:%S').time() > close_time) and self.rules_anomaly['Values'].iloc[
+                    lambda x: -1 if ((datetime.strptime(str(x)[11:19], '%H:%M:%S').time() < open_time or datetime.strptime(
+                        str(x)[11:19], '%H:%M:%S').time() > close_time) and self.rules_anomaly['Values'].loc[
                                          self.rules_anomaly[
                                              self.rules_anomaly['Timestamps'] == x].index].item() > 100) else 1)
             except ValueError:
@@ -183,8 +211,8 @@ class Analyser:
             # when we're out of the facility's opening hours
             try:
                 self.rules_anomaly['anomaly'] = self.rules_anomaly['Timestamps'].apply(
-                    lambda x: -1 if ((datetime.strptime(x[11:19], '%H:%M:%S').time() < open_time or datetime.strptime(
-                        x[11:19], '%H:%M:%S').time() > close_time) and self.rules_anomaly['Values'].iloc[
+                    lambda x: -1 if ((datetime.strptime(str(x)[11:19], '%H:%M:%S').time() < open_time or datetime.strptime(
+                        str(x)[11:19], '%H:%M:%S').time() > close_time) and self.rules_anomaly['Values'].loc[
                                          self.rules_anomaly[
                                              self.rules_anomaly['Timestamps'] == x].index].item() > 0.0001) else 1)
             except ValueError:
@@ -241,22 +269,10 @@ class Analyser:
         """
         Create a list with every day needed for the studied time period
         """
-        path_to_data_check = path.join(PATH_TO_DATA_MEAN, self.sensor)
+        tmsp=self.spark.sql('SELECT info_timestamp FROM history.'
+                + self.__keyspace +'.information WHERE part = 1 AND id_info = 1').collect()
 
-        # List of every subdirectories in the data_mean/sensor directory
-        list_dir = [folder for folder in listdir(path_to_data_check) if
-                    not path.isfile(path.join(path_to_data_check, folder))]
-
-        # Take the name of the last subdirectory
-        # Allows to have the date of the last day of the dataset
-        end_str = list_dir[-1]
-
-        # Turning the str type date into datetime format
-        # Useful for iteration later
-        year = int(end_str[:4])
-        month = int(end_str[5:7])
-        day = int(end_str[8:])
-        end_date = date(year=year, month=month, day=day)
+        end_date = date.fromtimestamp(tmsp[0][0])
 
         # Initializes the iterator with the oldest day of the time period.
         timeframe = []

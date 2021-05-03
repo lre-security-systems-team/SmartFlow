@@ -90,7 +90,9 @@
     "node: \"zigduino\\-68\"",
     "node: \"zigduino\\-69\""
   ],
-  "FIRST_DAY_CLUSTER": "2018-04-13",
+  "FIRST_DAY_CLUSTER": "2020-01-01",
+  "DEEP_UPDATE": "False",
   "OPEN_HOUR": "06:00",
-  "CLOSE_HOUR": "19:30"
+  "CLOSE_HOUR": "19:30",
+  "KEYSPACE": "test_model"
 }
