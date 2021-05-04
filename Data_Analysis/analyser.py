@@ -314,57 +314,10 @@ class Analyser:
         Collector : Class to retrieve data from the Data Lake
             located in smartflow_lib/collector.py
         """
+        # Retrieve the needed data with Collector object
+        my_dict = self.col.collect_from_datalake(time=self.timeframe_str)
+        self.mean_data = pd.DataFrame(my_dict)
 
-        if self.timeframe_str == "day":
-            # Retrieve the needed data with Collector object
-            my_dict = self.col.collect_from_datalake(time=self.timeframe_str)
-            self.mean_data = pd.DataFrame(my_dict)
-
-            # Same operation for the nodes
-            self.node_data = self.col.collect_from_datalake(
-                time=self.timeframe_str, config_node='all')
-
-        elif self.timeframe_str == "week":
-            # Retrieve the needed data with Collector object
-            my_dict = self.col.collect_from_datalake(time=self.timeframe_str)
-            self.mean_data = pd.DataFrame(my_dict)
-
-            # Same operation for the nodes
-            self.node_data = self.col.collect_from_datalake(
-                time=self.timeframe_str, config_node='all')
-
-        elif self.timeframe_str == "month":
-            # Retrieve the needed data with Collector object
-            my_dict = self.col.collect_from_datalake(time=self.timeframe_str)
-            self.mean_data = pd.DataFrame(my_dict)
-
-            # Same operation for the nodes
-            self.node_data = self.col.collect_from_datalake(
-                time=self.timeframe_str, config_node='all')
-
-        elif self.timeframe_str == "trimester":
-            # Retrieve the needed data with Collector object
-            my_dict = self.col.collect_from_datalake(time=self.timeframe_str)
-            self.mean_data = pd.DataFrame(my_dict)
-
-            # Same operation for the nodes
-            self.node_data = self.col.collect_from_datalake(
-                time=self.timeframe_str, config_node='all')
-
-        elif self.timeframe_str == "semester":
-            # Retrieve the needed data with Collector object
-            my_dict = self.col.collect_from_datalake(time=self.timeframe_str)
-            self.mean_data = pd.DataFrame(my_dict)
-
-            # Same operation for the nodes
-            self.node_data = self.col.collect_from_datalake(
-                time=self.timeframe_str, config_node='all')
-
-        elif self.timeframe_str == "year":
-            # Retrieve the needed data with Collector object
-            my_dict = self.col.collect_from_datalake(time=self.timeframe_str)
-            self.mean_data = pd.DataFrame(my_dict)
-
-            # Same operation for the nodes
-            self.node_data = self.col.collect_from_datalake(
-                time=self.timeframe_str, config_node='all')
+        # Same operation for the nodes
+        self.node_data = self.col.collect_from_datalake(
+            time=self.timeframe_str, config_node='all')

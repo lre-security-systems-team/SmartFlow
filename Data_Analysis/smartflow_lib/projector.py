@@ -117,7 +117,7 @@ class Projector:
         elif len(self.__timeframe) == 365:  # Year
             multiple = 3640
         else:   # Day
-            multiple = 10
+            multiple = 12
 
         # Set the number of ticks to display for the x axis
         # Take the first and last ticks and every tick with an index as a given multiple,
