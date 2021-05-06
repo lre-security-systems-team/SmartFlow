@@ -315,9 +315,9 @@ class Analyser:
             located in smartflow_lib/collector.py
         """
         # Retrieve the needed data with Collector object
-        my_dict = self.col.collect_from_datalake(time=self.timeframe_str)
-        self.mean_data = pd.DataFrame(my_dict)
+        result = self.col.collect_from_datalake(
+                                    time=self.timeframe_str)
+        self.mean_data = pd.DataFrame(result[0])
 
         # Same operation for the nodes
-        self.node_data = self.col.collect_from_datalake(
-            time=self.timeframe_str, config_node='all')
+        self.node_data = pd.DataFrame(result[1])
