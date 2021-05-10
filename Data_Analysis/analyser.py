@@ -21,9 +21,6 @@ from cassandra.cluster import Cluster
 
 # Set different useful paths
 CUR_PATH = path.dirname(__file__)
-PATH_TO_DATA_MEAN = path.join(CUR_PATH, '../data_collect/data/data_mean')
-PATH_TO_DATA_NODES = path.join(CUR_PATH, '../data_collect/data/data_nodes')
-PATH_TO_TIMEFRAME = path.join(CUR_PATH, '../data_collect/data/timeframe')
 
 # Set the path to the configuration file
 # and load it in a dictionary
