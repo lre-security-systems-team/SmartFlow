@@ -7,6 +7,8 @@ from os import path
 import importlib.util
 from pandas import DataFrame, read_json
 from flask import Flask, render_template, request, redirect
+from re import search
+import re
 
 CUR_PATH = path.dirname(__file__)
 PATH_TO_HARVESTER = path.join(CUR_PATH, '../data_collect/harvester.py')
@@ -31,7 +33,10 @@ class Webapp:
     def __init__(self):
         # List of the sensors of the system
         self.sensor_list = conf.sensors
-
+        # List of the sensors node of the system
+        self.nodes_list = []
+        for elm in conf.nodes:
+            self.nodes_list.append(re.search('(\d+)', elm).group())
         # Initialise with the first sensor of the list
         # In order to always display the data of a sensor when starting the website
         self.active_sensor = self.sensor_list[0]
@@ -42,6 +47,11 @@ class Webapp:
         # Initialise with the value 'day'
         # in order to always display the daily data of a sensor when starting the website
         self.timeframe = 'day'
+
+        # Initialise with the value 'all'
+        # in order to always display all sensor  when starting the website
+        self.node_nb = 'all'
+
 
         # Dataframe used to store the different results for analysis
         self.df = DataFrame()
@@ -67,7 +77,7 @@ def dashboard():
     har.fetch()
 
     # Set the workflow for the analysis
-    conf.workflow_setter(web.active_sensor, web.timeframe)
+    conf.workflow_setter(web.active_sensor, web.timeframe, web.node_nb)
 
     # execute the actions in the workflow
     todo_list = conf.workflow
@@ -90,7 +100,8 @@ def dashboard():
         solution = web.solutions[web.active_sensor]
 
     return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list,
-                           tables=[web.df.to_html(classes='data')], titles=titles, solution=solution)
+                           tables=[web.df.to_html(classes='data')], titles=titles, solution=solution,
+                           data=web.nodes_list)
 
 
 """ TO SELECT TEMPERATURE """
@@ -145,6 +156,12 @@ def sound():
 def timeframe():
     web.timeframe = request.form["timeframe"]
     return redirect("/dashboard/")
+
+""" TO SELECT THE SENSOR NUMBER """
+@app.route('/node_nb/', methods=['GET','POST'])
+def node_nb():
+    web.node_nb = request.form["node_nb"]
+    return redirect("/dashboard")
 
 
 """ TO DISPLAY THE DATA """

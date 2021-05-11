@@ -31,7 +31,7 @@ class Projector:
         Defines over which time period the analysis is performed
     """
 
-    def __init__(self, x, y, x_anomaly, y_anomaly, sensor, timeframe):
+    def __init__(self, x, y, x_anomaly, y_anomaly, sensor,node_nb, timeframe):
         """
         :rtype: smartflow.Projector
         :type x: pandas.Series
@@ -56,6 +56,8 @@ class Projector:
         # sensor = the sensors' name as expressed on the data server
         self.__sensor = sensor
 
+        # node_nb = the number of the node to display
+        self.__node_nb = node_nb
         # timeframe = the time frame for data display
         self.__timeframe = timeframe
 
@@ -74,16 +76,18 @@ class Projector:
         # Set the style of the plot using seaborn style gallery
         sns.set(style='ticks')
         sns.despine()
-
+        string_sensor='s'
+        if self.__node_nb != 'all':
+            string_sensor = ' n° ' + str(self.__node_nb)
         # Define the title of the graph and the title of the y axis using axis_title and y_label functions
         if len(self.__timeframe) == 1:  # If we display one day
             self.__axis.set_title(
-                self.__sensor + " sensors' data on the " + self.__timeframe[0])
+                self.__sensor + " sensor"+ string_sensor +" data on the " + self.__timeframe[0])
             ax=plt.gca()
             xfmt = md.DateFormatter('%H:%M:%S')
             ax.xaxis.set_major_formatter(xfmt)
         else:  # If we display more than one day
-            self.__axis.set_title(self.__sensor + " sensors' data from " +
+            self.__axis.set_title(self.__sensor + " sensor"+ string_sensor + "data from " +
                                   self.__timeframe[0] + " to " + self.__timeframe[-1])
             ax=plt.gca()
             xfmt = md.DateFormatter('%Y-%m-%d')

@@ -49,7 +49,7 @@ class Analyser:
         Object used for isolation forest algorithms
     """
 
-    def __init__(self, sensor, timeframe, workflow_collector, workflow_forest):
+    def __init__(self, sensor, timeframe, node_nb, workflow_collector, workflow_forest):
         """
         :rtype: Analyser
         :type sensor: str
@@ -59,6 +59,9 @@ class Analyser:
         """
         # Defines which type of sensor is being analyzed
         self.sensor = sensor
+        # Defines a particular sensor or all
+        self.node_nb = node_nb
+        print(node_nb)
         # List every nodes used in the system
         self.nodes = conf_file.get("NODES")
         # Defines over which time period the analysis is performed
@@ -130,7 +133,7 @@ class Analyser:
 
         # Instancing the projector class used for data display
         proj = pr.Projector(x, y, x_anomaly, y_anomaly,
-                            sensor, self.timeframe_list)
+                            sensor,self.node_nb, self.timeframe_list)
         picture = proj._displayAnalyses()
 
         return picture
@@ -312,8 +315,12 @@ class Analyser:
             located in smartflow_lib/collector.py
         """
         # Retrieve the needed data with Collector object
-        result = self.col.collect_from_datalake(
+        if self.node_nb == 'all':
+            result = self.col.collect_from_datalake(
                                     time=self.timeframe_str)
+        else:
+            result = self.col.collect_from_datalake(
+                                    time=self.timeframe_str, config_node=self.node_nb )
         self.mean_data = pd.DataFrame(result[0])
 
         # Same operation for the nodes

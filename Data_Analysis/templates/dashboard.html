@@ -33,7 +33,7 @@
     <h1 style="display:inline">SmartFlow Dashboard</h1>
     <a style="display:inline" class="btn btn-success float-right" href="/">Return to home page</a>
 </div>
-<br><br><br><br>
+<br>
 
 <div class="container-fluid">
     <div class="col-md-3 col-lg-3 d-md-block bg-light sidebar collapse">
@@ -46,20 +46,38 @@
             {% endfor %}
         </div>
     </div>
-    <form method="POST" action="/timeframe/">
-        <p>
-            <label for="timeframe">Select the timeframe to analyse</label><br />
-            <select name="timeframe" id="timeframe">
-                <option value="day">Day</option>
-                <option value="week">Week</option>
-                <option value="month">Month</option>
-                <option value="trimester">Trimester</option>
-                <option value="semester">Semester</option>
-                <option value="year">year</option>
-            </select>
-        </p>
-        <input type="submit" value="Submit">
-    </form>
+    <div class="row">
+      <div class="col-lg-2">
+        <form method="POST" action="/timeframe/">
+            <p>
+                <label for="timeframe">Select the timeframe to analyse</label><br />
+                <select name="timeframe" id="timeframe">
+                    <option value="day">Day</option>
+                    <option value="week">Week</option>
+                    <option value="month">Month</option>
+                    <option value="trimester">Trimester</option>
+                    <option value="semester">Semester</option>
+                    <option value="year">year</option>
+                </select>
+            </p>
+            <input type="submit" value="Submit">
+        </form>
+      </div>
+      <div class = "col-lg-2">
+        <form method="POST" action="/node_nb/">
+            <p>
+                <label for="node_nb">Select the sensor to analyse</label><br />
+                <select name="node_nb" id="node_nb">
+                  <option value="all">ALL</option>
+                  {% for o in data %}
+                  <option value="{{ o }}">{{ o }}</option>
+                  {% endfor %}
+                </select>
+            </p>
+            <input type="submit" value="Submit">
+        </form>
+      </div>
+    </div>
 </div>
 
 

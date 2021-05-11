@@ -26,8 +26,8 @@ config_file.close()
 
 class Config:
     """
-    Configuration class containing the parameters necessary for the proper 
-    functioning of the various algorithms of the system  
+    Configuration class containing the parameters necessary for the proper
+    functioning of the various algorithms of the system
 
     Also used to define the data analysis workflow.
     """
@@ -86,9 +86,9 @@ class Config:
         return self._workflow
 
     # ---------- Setter for the workflow variable ----------
-    def workflow_setter(self, sensor, timeframe):
+    def workflow_setter(self, sensor, timeframe, node_nb):
         """
-        Instantiates the classes necessary for data analysis 
+        Instantiates the classes necessary for data analysis
         and list the actions to be carried out, in chronological order
 
         :rtype: list
@@ -98,7 +98,7 @@ class Config:
         col = co.Collector(sensor)
         iso_fo = fo.Forest(
             n_estimators=200, max_samples='auto', contamination=0.11)
-        ana = an.Analyser(sensor, timeframe, col, iso_fo)
+        ana = an.Analyser(sensor, timeframe, node_nb, col, iso_fo)
 
         self._workflow = [
             ana.verify_nodes(),

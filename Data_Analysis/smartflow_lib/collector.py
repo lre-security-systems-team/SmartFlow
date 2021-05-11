@@ -93,60 +93,63 @@ class Collector:
         start_time = ti.time()
         self.__data_node = {'Timestamps':[],'Values':[]}
         self.__data_dict = {'Timestamps':[],'Values':[]}
-        if config_node == None :
-            yesterday = date.today() - timedelta(days=1)
-            today = datetime(year=datetime.today().year,month=datetime.today().month,day=datetime.today().day,
-                                       hour=0,minute=0,second=0)
-            if time == 'year':
-                start_date_ts= datetime.timestamp(today)*1000 - 31536000000
-                df=self.spark.sql('SELECT timestamps, value FROM \
-                            history.' + self.__keyspace + '.' + self.__sensor + ' WHERE timestamps >= '
-                            + str(start_date_ts))
-            elif time == 'semester':
-                start_date_ts= datetime.timestamp(today)*1000 - 15552000000
-                df=self.spark.sql('SELECT timestamps, value FROM \
-                            history.' + self.__keyspace + '.' + self.__sensor + ' WHERE timestamps >= '
-                            + str(start_date_ts))
-            elif time == 'trimester':
-                start_date_ts= datetime.timestamp(today)*1000 - 7776000000
-                df=self.spark.sql('SELECT timestamps, value FROM \
-                            history.' + self.__keyspace + '.' + self.__sensor + ' WHERE timestamps >= '
-                            + str(start_date_ts))
-            elif time == 'month':
-               start_date_ts= datetime.timestamp(today)*1000 - 2592000000
-               df=self.spark.sql('SELECT timestamps, value FROM \
-                            history.' + self.__keyspace + '.' + self.__sensor + ' WHERE timestamps >= '
-                            + str(start_date_ts))
-            elif time == 'week':
-                start_date_ts= datetime.timestamp(today)*1000 - 604800000
-                df=self.spark.sql('SELECT timestamps, value FROM \
-                            history.' + self.__keyspace + '.' + self.__sensor + ' WHERE timestamps >= '
-                            + str(start_date_ts))
+        string_sensor = ''
+        if config_node != None :
+            string_sensor = ' AND sensor_key = '+ str(config_node)
 
-            else :
-                df=self.spark.sql('SELECT timestamps, value FROM \
+        yesterday = date.today() - timedelta(days=1)
+        today = datetime(year=datetime.today().year,month=datetime.today().month,day=datetime.today().day,
+                                       hour=0,minute=0,second=0)
+        if time == 'year':
+            start_date_ts= datetime.timestamp(today)*1000 - 31536000000
+            df=self.spark.sql('SELECT timestamps, value FROM \
+                            history.' + self.__keyspace + '.' + self.__sensor + ' WHERE timestamps >= '
+                            + str(start_date_ts) + string_sensor)
+        elif time == 'semester':
+            start_date_ts= datetime.timestamp(today)*1000 - 15552000000
+            df=self.spark.sql('SELECT timestamps, value FROM \
+                            history.' + self.__keyspace + '.' + self.__sensor + ' WHERE timestamps >= '
+                            + str(start_date_ts) + string_sensor)
+        elif time == 'trimester':
+            start_date_ts= datetime.timestamp(today)*1000 - 7776000000
+            df=self.spark.sql('SELECT timestamps, value FROM \
+                            history.' + self.__keyspace + '.' + self.__sensor + ' WHERE timestamps >= '
+                            + str(start_date_ts) + string_sensor)
+        elif time == 'month':
+            start_date_ts= datetime.timestamp(today)*1000 - 2592000000
+            df=self.spark.sql('SELECT timestamps, value FROM \
+                            history.' + self.__keyspace + '.' + self.__sensor + ' WHERE timestamps >= '
+                            + str(start_date_ts) + string_sensor)
+        elif time == 'week':
+            start_date_ts= datetime.timestamp(today)*1000 - 604800000
+            df=self.spark.sql('SELECT timestamps, value FROM \
+                            history.' + self.__keyspace + '.' + self.__sensor + ' WHERE timestamps >= '
+                            + str(start_date_ts) + string_sensor)
+
+        else :
+            df=self.spark.sql('SELECT timestamps, value FROM \
                             history.' + self.__keyspace + '.' + self.__sensor + ' WHERE year = '
                             + str(yesterday.year) + ' and month = ' + str(yesterday.month) +
-                            ' and day = ' + str(yesterday.day))
+                            ' and day = ' + str(yesterday.day) + string_sensor)
 
-            # Fill dictionary with node data
-            node_df = df.collect()
-            for elm in node_df:
-                self.__data_node['Values'].append(elm[1])
-                self.__data_node['Timestamps'].append(datetime.fromtimestamp(float(elm[0])/1000))
-            self.__data_node = self.__data_node
+        # Fill dictionary with node data
+        node_df = df.collect()
+        for elm in node_df:
+            self.__data_node['Values'].append(elm[1])
+            self.__data_node['Timestamps'].append(datetime.fromtimestamp(float(elm[0])/1000))
 
-            # add a column to bucket by date at minute
-            df2 = df.withColumn('minute',five_minute(df['timestamps']))
 
-            # aggregate the data
-            df2 = df2.groupBy("minute").agg(mean("value").alias("mean"))
-            onemin_df = df2.sort("minute").collect()
+        # add a column to bucket by date at minute
+        df2 = df.withColumn('minute',five_minute(df['timestamps']))
 
-            # Fill dictionary with mean
-            for elm in onemin_df:
-                self.__data_dict['Values'].append(elm[1])
-                self.__data_dict['Timestamps'].append(datetime.fromtimestamp(float(elm[0])))
-            print ("--- %s seconds --- to select_mean" %((ti.time() - start_time)/10))
+        # aggregate the data
+        df2 = df2.groupBy("minute").agg(mean("value").alias("mean"))
+        onemin_df = df2.sort("minute").collect()
+
+        # Fill dictionary with mean
+        for elm in onemin_df:
+            self.__data_dict['Values'].append(elm[1])
+            self.__data_dict['Timestamps'].append(datetime.fromtimestamp(float(elm[0])))
+        print ("--- %s seconds --- to select_mean" %((ti.time() - start_time)/10))
 
         return self.__data_dict , self.__data_node
