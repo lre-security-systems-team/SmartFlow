@@ -193,7 +193,7 @@ def show_rules():
         solution = web.solutions[web.active_sensor]
 
     return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list,
-                           tables=[web.df.to_html(classes='data')], titles=titles, solution=solution)
+                           tables=[web.df.to_html(classes='data')], titles=titles, solution=solution, data=web.nodes_list)
 
 
 @app.route('/dashboard/nodes/')
@@ -212,7 +212,7 @@ def show_nodes():
         solution = web.solutions[web.active_sensor]
 
     return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list,
-                           tables=[web.df.to_html(classes='data')], titles=titles, solution=solution)
+                           tables=[web.df.to_html(classes='data')], titles=titles, solution=solution, data=web.nodes_list)
 
 
 @app.route('/dashboard/forest/')
@@ -231,7 +231,7 @@ def show_forest():
         solution = web.solutions[web.active_sensor]
 
     return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list,
-                           tables=[web.df.to_html(classes='data')], titles=titles, solution=solution)
+                           tables=[web.df.to_html(classes='data')], titles=titles, solution=solution, data=web.nodes_list)
 
 
 if __name__ == "__main__":
