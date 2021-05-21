@@ -8,6 +8,7 @@ import importlib.util
 from pandas import DataFrame, read_json
 from flask import Flask, render_template, request, redirect
 from re import search
+from elasticsearch import exceptions
 import re
 
 CUR_PATH = path.dirname(__file__)
@@ -74,8 +75,10 @@ def index():
 @app.route('/dashboard/')
 def dashboard():
     # Retrieves data from the server if necessary
-    har.fetch()
-
+    try :
+        har.fetch()
+    except Exception :
+        pass
     # Set the workflow for the analysis
     conf.workflow_setter(web.active_sensor, web.timeframe, web.node_nb)
 
