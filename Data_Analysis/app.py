@@ -10,6 +10,8 @@ from flask import Flask, render_template, request, redirect
 from re import search
 from elasticsearch import exceptions
 import re
+import analyser as an
+
 
 CUR_PATH = path.dirname(__file__)
 PATH_TO_HARVESTER = path.join(CUR_PATH, '../data_collect/harvester.py')
@@ -53,6 +55,16 @@ class Webapp:
         # in order to always display all sensor  when starting the website
         self.node_nb = 'all'
 
+        # Initialise with false value for each timeframe
+        # field values become true if lstm has been evaluated on the period in this instance.
+        self.eval_lstm= {
+        "day":False,
+        "week":False,
+        "month":False,
+        "trimester":False,
+        "semester":False,
+        "year":False
+        }
 
         # Dataframe used to store the different results for analysis
         self.df = DataFrame()
@@ -76,16 +88,12 @@ def index():
 def dashboard():
     # Retrieves data from the server if necessary
     try :
-        har.fetch()
+        if conf.skip_harvest != "True":
+            har.fetch()
     except Exception :
         pass
-    # Set the workflow for the analysis
-    conf.workflow_setter(web.active_sensor, web.timeframe, web.node_nb)
-
-    # execute the actions in the workflow
-    todo_list = conf.workflow
-    for action in todo_list[:-1]:
-        action
+    # execute the workflow for the analysis
+    conf.workflow_start(web.active_sensor, web.timeframe, web.node_nb)
 
     # Initialise web.df with the results for the analysis of the rules
     path_to_rules = path.join(
@@ -220,9 +228,32 @@ def show_nodes():
 
 @app.route('/dashboard/forest/')
 def show_forest():
+
+    conf.workflow_forest()
+
     path_to_forest = path.join(
         CUR_PATH, 'results', 'isolation_forest', web.active_sensor, web.timeframe, 'isolation_forest_mean.json')
     web.df = read_json(path_or_buf=path_to_forest,
+                       orient='columns', convert_dates=False)
+
+    if web.df.empty:
+        titles = 'There are no outliers detected on ' + \
+                 web.active_sensor + ' for this timeframe'
+        solution = None
+    else:
+        titles = 'False'
+        solution = web.solutions[web.active_sensor]
+
+    return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list,
+                           tables=[web.df.to_html(classes='data')], titles=titles, solution=solution, data=web.nodes_list)
+@app.route('/dashboard/lstm/')
+def show_lstm():
+
+    conf.workflow_lstm()
+
+    path_to_lstm = path.join(
+        CUR_PATH, 'results', 'lstm', web.active_sensor, web.timeframe, 'lstm_mean.json')
+    web.df = read_json(path_or_buf=path_to_lstm,
                        orient='columns', convert_dates=False)
 
     if web.df.empty:

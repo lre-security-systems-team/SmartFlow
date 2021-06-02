@@ -1,6 +1,7 @@
 import analyser as an
 import smartflow_lib.collector as co
 import smartflow_lib.forest as fo
+import smartflow_lib.smartflowLSTM as s_lstm
 
 import json
 from os import path
@@ -57,8 +58,14 @@ class Config:
             data=conf_file.get("SERVER_ID")
         )
 
-        # List of actions to be carried out for data analysis, in chronological order
+        # Analyser to initialise for workflow
+        self.ana = None
+
+        self.skip_harvest = conf_file.get("SKIP_HARVEST")
+
         self._workflow = []
+
+
 
     # ---------- Getters for Config's variables ----------
     @property
@@ -84,9 +91,12 @@ class Config:
     @property
     def workflow(self):
         return self._workflow
+    @property
+    def ana_lstm(self):
+        return self.lstm
 
     # ---------- Setter for the workflow variable ----------
-    def workflow_setter(self, sensor, timeframe, node_nb):
+    def workflow_start(self, sensor, timeframe, node_nb):
         """
         Instantiates the classes necessary for data analysis
         and list the actions to be carried out, in chronological order
@@ -98,11 +108,24 @@ class Config:
         col = co.Collector(sensor)
         iso_fo = fo.Forest(
             n_estimators=200, max_samples='auto', contamination=0.11)
-        ana = an.Analyser(sensor, timeframe, node_nb, col, iso_fo)
+        self.ana = an.Analyser(sensor, timeframe, node_nb, col, iso_fo)
+        self.ana.verify_nodes(),
+        self.ana.verify_rules(),
+        self.ana.display_chart(self.ana.sensor)
 
         self._workflow = [
-            ana.verify_nodes(),
-            ana.verify_rules(),
-            ana.isolation_forest(),
-            ana.display_chart(ana.sensor)
+        self.ana.verify_nodes(),
+        self.ana.verify_rules(),
+        self.ana.display_chart(self.ana.sensor)
         ]
+
+
+    # ------------------- Execute forest analysis -----------
+    def workflow_forest(self):
+        if self.ana != None :
+            self.ana.isolation_forest()
+
+    # ------------------- Execute LSTM analysis -------------
+    def workflow_lstm(self):
+        if self.ana != None :
+            self.ana.lstm()

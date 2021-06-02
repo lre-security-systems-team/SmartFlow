@@ -1,6 +1,8 @@
 # -*- coding:utf-8 -*-
 
 import smartflow_lib.projector as pr
+import smartflow_lib.smartflowLSTM as s_lstm
+
 
 import json
 import pandas as pd
@@ -113,6 +115,7 @@ class Analyser:
         self.nodes_anomaly = pd.DataFrame()
         self.rules_anomaly = pd.DataFrame()
         self.forest_anomaly = pd.DataFrame()
+        self.lstm_anomaly = pd.DataFrame()
 
 
     # ------------------------------ Display function ------------------------------
@@ -262,6 +265,30 @@ class Analyser:
         json_name = 'isolation_forest_mean.json'
         self.forest_anomaly.to_json(path_or_buf=path.join(
             path_to_forest_anomaly, json_name), orient='columns')
+
+    def lstm(self):
+        """
+        Use lstm algorithm to detect outliers in the dataset
+        """
+        lstm = s_lstm.SmartflowLSTM()
+        self.lstm_anomaly = lstm.anomaly_LSTM(self.mean_data.dropna())
+
+
+        # ---------- SAVE THE RESULTS FOR LSTM ----------
+
+        # Create the path to save the dataframe
+        # and create the directories if they do not exist yet
+        path_to_forest_anomaly = path.join(
+            CUR_PATH, 'results', 'lstm', self.sensor, self.timeframe_str)
+        if not path.exists(path_to_forest_anomaly):
+            makedirs(path_to_forest_anomaly)
+
+        # Save the dataframe into JSON file
+        json_name = 'lstm_mean.json'
+        self.lstm_anomaly.to_json(path_or_buf=path.join(
+            path_to_forest_anomaly, json_name))
+
+
 
     # ------------------------------ Setters ------------------------------
 

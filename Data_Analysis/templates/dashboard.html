@@ -86,9 +86,19 @@
 </div>
 
 <div class="anomaly">
-    <a class='btn btn-success' style="display:inline" href='/dashboard/rules/'>Rules anomalies</a>
+  <div class="btn-group">
     <a class='btn btn-success' style="display:inline" href='/dashboard/nodes/'>Nodes anomalies</a>
-    <a class='btn btn-success' style="display:inline" href='/dashboard/forest/'>Isolation Forest</a>
+    <a class='btn btn-success' style="display:inline" href='/dashboard/rules/'>Rules anomalies</a>
+    <div class="btn-group">
+      <button type="button" class="btn btn-success dropdown-toggle" data-toggle="dropdown">
+       Anomalies Algorithms
+      </button>
+      <div class="dropdown-menu">
+        <a class="dropdown-item" href='/dashboard/forest/'>Random Forests</a>
+        <a class="dropdown-item" href="/dashboard/lstm/">LSTM</a>
+      </div>
+    </div>
+  </div>
     <br><br>
     {% if titles == 'False' %}
     {% for table in tables %}

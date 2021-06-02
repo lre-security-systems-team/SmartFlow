@@ -94,5 +94,15 @@
   "DEEP_UPDATE": "False",
   "OPEN_HOUR": "06:00",
   "CLOSE_HOUR": "19:30",
-  "KEYSPACE": "test_model"
+  "KEYSPACE": "test_model",
+  "SKIP_HARVEST":"False",
+  "LSTM":{
+    "sequence_length": 11,
+    "DATA_SPLIT_PCT": 0.2,
+    "num_cells": 16,
+    "learning_rate":0.0001,
+    "epochs": 7,
+    "batch_size":50,
+    "SEED":42
+  }
 }
