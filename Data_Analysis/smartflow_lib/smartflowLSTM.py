@@ -70,6 +70,8 @@ def kde_sklearn(x, bandwidth=0.2, **kwargs):
 	log_pdf = kde_skl.score_samples(x_grid[:, np.newaxis])
 	return np.exp(log_pdf), x_grid
 
+
+# Get the threshold for being an anomaly
 def FindThreshold(x,h,p):
     tau=0
     x.sort()
@@ -78,6 +80,7 @@ def FindThreshold(x,h,p):
         tau=tau+int_K[0]*x[i]
     return tau
 
+# To normalise the data
 def z_norm(result):
     result_mean = result.mean()
     result_std = result.std()
@@ -85,6 +88,7 @@ def z_norm(result):
     normal = normal / result_std
     return normal
 
+# Take the data and return a train and test dataset with normalized data as np.array()
 def get_split_prep_data(data,split = 0.7,sl= 11):
     df=data
     norm_val=[]
@@ -154,6 +158,8 @@ class SmartflowLSTM:
                             write_graph=True,
                             write_images=True)
             #print(dataframe)
+
+            # ------------------ Shaping data to fit and predict -------------------------------
             train,test = get_split_prep_data(data=dataframe,sl = self.parameters["sequence_length"])
             to_reshape_train = train['n_values'].sort_index().to_list()
             #print(to_reshape_train)
@@ -164,6 +170,10 @@ class SmartflowLSTM:
             X_train = np.reshape(to_reshape_train, (to_reshape_train.shape[0], to_reshape_train.shape[1], 1))
             X_test = np.reshape(to_reshape_test, (to_reshape_test.shape[0], to_reshape_test.shape[1], 1))
             #print(X_train[0])
+            # --------------------------------------------------------------------------------------
+
+
+            # --------------------------- fit data --------------------------------------------------
             X_train_X, X_valid = train_test_split(X_train, test_size=self.parameters["DATA_SPLIT_PCT"],random_state=self.parameters["SEED"])
 
             lstm_autoencoder_history = lstm_autoencoder.fit(X_train_X, X_train_X,
@@ -171,8 +181,13 @@ class SmartflowLSTM:
                                                     batch_size=self.parameters["batch_size"],
                                                     validation_data=(X_valid, X_valid),
                                                     verbose=2, callbacks = [keras.callbacks.EarlyStopping(monitor='val_loss', min_delta=0, patience=10, verbose=0, mode='auto')]).history
+            # ----------------------------------------------------------------------------------------
+
+            # ----------------------- predict and detect anomaly -------------------------------------
             train_ano = lstm_autoencoder.predict(X_train)
             test_ano = lstm_autoencoder.predict(X_test)
+
+            # mean square error
             mse = np.mean(np.power(flatten(X_test) - flatten(test_ano), 2), axis=1)
             mse_train = np.mean(np.power(flatten(X_train) - flatten(train_ano), 2), axis=1)
             #print(mse)
@@ -189,6 +204,10 @@ class SmartflowLSTM:
             d2_e_t = e_t.reshape((nsamples,nx*ny))
             y_scores = clf.predict(d2_e_t)
             y_scores_train = clf.predict(d2_e)
+
+            # ------------------------------------------------------------------------------------------
+
+            # --------------------- reconstruct index of data with prediction --------------------------
             anomaly = np.concatenate((y_scores,y_scores_train))
 
             train['Anomaly']= y_scores_train
@@ -200,4 +219,6 @@ class SmartflowLSTM:
             result = dataframe.loc[dataframe['Anomaly'] == -1]
             result = result.drop(columns='Anomaly')
 
+
+        # return value and timestamp of anomalous data
         return result
