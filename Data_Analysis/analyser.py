@@ -2,7 +2,7 @@
 
 import smartflow_lib.projector as pr
 import smartflow_lib.smartflowLSTM as s_lstm
-
+import smartflow_lib.rules as ru
 
 import json
 import pandas as pd
@@ -116,6 +116,9 @@ class Analyser:
         self.rules_anomaly = pd.DataFrame()
         self.forest_anomaly = pd.DataFrame()
         self.lstm_anomaly = pd.DataFrame()
+
+        # Rules Analyser
+        self.rules = ru.Rules()
 
 
     # ------------------------------ Display function ------------------------------
@@ -244,6 +247,8 @@ class Analyser:
         json_name = 'rules_anomaly.json'
         self.rules_anomaly.to_json(path_or_buf=path.join(
             path_to_rules_anomaly, json_name), orient='columns')
+
+        self.rules.process_rules()
 
     def isolation_forest(self):
         """

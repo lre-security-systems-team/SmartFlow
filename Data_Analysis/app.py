@@ -2,6 +2,7 @@
 
 import config as cfg
 
+import json
 import sys
 from os import path
 import importlib.util
@@ -15,6 +16,11 @@ import analyser as an
 
 CUR_PATH = path.dirname(__file__)
 PATH_TO_HARVESTER = path.join(CUR_PATH, '../data_collect/harvester.py')
+PATH_TO_RULES = path.join(CUR_PATH, "rules.json")
+with open(PATH_TO_RULES, 'r') as r_file:
+    rules_file = json.load(r_file)
+r_file.close()
+
 
 # Import harvester.py thanks to importlib.util and sys
 spec = importlib.util.spec_from_file_location('harvester', PATH_TO_HARVESTER)
@@ -69,6 +75,7 @@ class Webapp:
         # Dataframe used to store the different results for analysis
         self.df = DataFrame()
 
+        self.rules = rules_file.get("RULES")
 
 web = Webapp()
 
@@ -80,6 +87,25 @@ web = Webapp()
 def index():
     return render_template('index.html')
 
+# Parameters page
+@app.route('/parameters/')
+def parameters():
+    return render_template('parameters.html', rules_data=web.rules)
+
+@app.route('/save_rules/', methods=['POST'])
+def save_rules():
+    web.rules = request.form["rules"]
+    print(web.rules)
+
+    r_file = open("rules.json","r")
+    r_object = json.load(r_file)
+    r_file.close
+    r_object["RULES"]=web.rules
+    r_file = open("rules.json","w")
+    json.dump(r_object,r_file)
+    r_file.close
+
+    return redirect("/parameters/")
 
 # Dashboard page
 
@@ -266,6 +292,8 @@ def show_lstm():
 
     return render_template('dashboard.html', sensor_plot=web.active_sensor, sensor_button=web.sensor_list,
                            tables=[web.df.to_html(classes='data')], titles=titles, solution=solution, data=web.nodes_list)
+
+
 
 
 if __name__ == "__main__":

@@ -109,13 +109,12 @@ class Config:
         iso_fo = fo.Forest(
             n_estimators=200, max_samples='auto', contamination=0.11)
         self.ana = an.Analyser(sensor, timeframe, node_nb, col, iso_fo)
-        self.ana.verify_nodes(),
-        self.ana.verify_rules(),
+        self.ana.verify_nodes()
+        self.ana.verify_rules()
         self.ana.display_chart(self.ana.sensor)
 
         self._workflow = [
         self.ana.verify_nodes(),
-        self.ana.verify_rules(),
         self.ana.display_chart(self.ana.sensor)
         ]
 
