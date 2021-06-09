@@ -188,19 +188,10 @@ class Analyser:
         close_time = datetime.strptime(self.close_hour, '%H:%M').time()
 
         # Clone the mean_data dataframe to analyse it without causing change to it
-        self.rules_anomaly = self.mean_data.dropna()
         # Create a new column 'anomaly'
         # where each row is either -1 in case of an anomaly
         # or 1 if there is no anomaly
-        if self.sensor == 'temperature':
-            # There is an anomaly if the temperature sensor is over 30 or under 10
-            self.rules_anomaly['anomaly'] = self.rules_anomaly['Values'].apply(
-                lambda x: -1 if (x > 30 or x < 10) else 1)
-        elif self.sensor == 'humidity':
-            # There is an anomaly if the humidity sensor is over 40 or under 20
-            self.rules_anomaly['anomaly'] = self.rules_anomaly['Values'].apply(
-                lambda x: -1 if (x > 40 or x < 20) else 1)
-        elif self.sensor == 'light':
+        if self.sensor == 'light':
             # There is an anomaly if the light sensor is over 100
             # when we're out of the facility's opening hours
             try:
@@ -224,15 +215,14 @@ class Analyser:
             except ValueError:
                 self.rules_anomaly['anomaly'] = self.rules_anomaly['Timestamps'].apply(
                     lambda x: 1)
-        else:  # self.sensor == 'sound'
-            # There is an anomaly if the sound sensor is over 25
-            self.rules_anomaly['anomaly'] = self.rules_anomaly['Values'].apply(
-                lambda x: -1 if x >= 25 else 1)
+        else:
+            pass
 
         # Keep only the data considered as anomalies
-        self.rules_anomaly = self.rules_anomaly.loc[self.rules_anomaly['anomaly'] == -1]
-        # Getting rid of the columns 'anomaly which is no longer useful
-        self.rules_anomaly = self.rules_anomaly.drop(columns='anomaly')
+
+
+        rules = self.rules.process_rules()
+        self.rules_anomaly = self.rules.verify_rules(self.mean_data,self.sensor,rules)
 
         # ---------- SAVE THE RESULTS FOR RULES ANALYSIS ----------
 
@@ -247,8 +237,6 @@ class Analyser:
         json_name = 'rules_anomaly.json'
         self.rules_anomaly.to_json(path_or_buf=path.join(
             path_to_rules_anomaly, json_name), orient='columns')
-
-        self.rules.process_rules()
 
     def isolation_forest(self):
         """

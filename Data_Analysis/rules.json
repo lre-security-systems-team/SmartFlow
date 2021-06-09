@@ -1,0 +1,1 @@
+{"RULES": "suppress humidity = 1.0\r\nsuppress humidity = 99.9\r\ntemperature < 23.5"}
