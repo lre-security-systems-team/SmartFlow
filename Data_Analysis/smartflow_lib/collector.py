@@ -136,12 +136,16 @@ class Collector:
         node_df = df.collect()
         for elm in node_df:
             if (self.__sensor != 'humidity' or
-             (elm[1] != 1 and elm[1] != 99.9  )):
+             (elm[1] > 1.5 and elm[1] < 98.5  )):
                 self.__data_node['Values'].append(elm[1])
                 self.__data_node['Timestamps'].append(datetime.fromtimestamp(float(elm[0])/1000))
 
 
         # add a column to bucket by date at minute
+        if (self.__sensor == 'humidity'):
+            df = df.filter(col('value') > 1.5)
+            df = df.filter(col('value') < 98.5)
+
         df2 = df.withColumn('minute',five_minute(df['timestamps']))
 
         # aggregate the data
