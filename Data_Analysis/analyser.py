@@ -182,48 +182,11 @@ class Analyser:
         Analyzes the dataframe and checks if any data does not comply
         with the established rules.
         """
-        # Defines the opening and closing time of the facility
-        # Convert the hours from str type to datetime object
-        open_time = datetime.strptime(self.open_hour, '%H:%M').time()
-        close_time = datetime.strptime(self.close_hour, '%H:%M').time()
-
-        # Clone the mean_data dataframe to analyse it without causing change to it
-        # Create a new column 'anomaly'
-        # where each row is either -1 in case of an anomaly
-        # or 1 if there is no anomaly
-        if self.sensor == 'light':
-            # There is an anomaly if the light sensor is over 100
-            # when we're out of the facility's opening hours
-            try:
-                self.rules_anomaly['anomaly'] = self.rules_anomaly['Timestamps'].apply(
-                    lambda x: -1 if ((datetime.strptime(str(x)[11:19], '%H:%M:%S').time() < open_time or datetime.strptime(
-                        str(x)[11:19], '%H:%M:%S').time() > close_time) and self.rules_anomaly['Values'].loc[
-                                         self.rules_anomaly[
-                                             self.rules_anomaly['Timestamps'] == x].index].item() > 100) else 1)
-            except ValueError:
-                self.rules_anomaly['anomaly'] = self.rules_anomaly['Timestamps'].apply(
-                    lambda x: 1)
-        elif self.sensor == 'pir':
-            # There is an anomaly if the presence sensor is over 0.0001
-            # when we're out of the facility's opening hours
-            try:
-                self.rules_anomaly['anomaly'] = self.rules_anomaly['Timestamps'].apply(
-                    lambda x: -1 if ((datetime.strptime(str(x)[11:19], '%H:%M:%S').time() < open_time or datetime.strptime(
-                        str(x)[11:19], '%H:%M:%S').time() > close_time) and self.rules_anomaly['Values'].loc[
-                                         self.rules_anomaly[
-                                             self.rules_anomaly['Timestamps'] == x].index].item() > 0.0001) else 1)
-            except ValueError:
-                self.rules_anomaly['anomaly'] = self.rules_anomaly['Timestamps'].apply(
-                    lambda x: 1)
-        else:
-            pass
-
-        # Keep only the data considered as anomalies
-
 
         rules = self.rules.process_rules()
         self.rules_anomaly = self.rules.verify_rules(self.mean_data,self.sensor,rules)
-
+        self.mean_data = self.rules.data
+        self.rules_anomaly = self.rules_anomaly.drop_duplicates()
         # ---------- SAVE THE RESULTS FOR RULES ANALYSIS ----------
 
         # Create the path to save the dataframe

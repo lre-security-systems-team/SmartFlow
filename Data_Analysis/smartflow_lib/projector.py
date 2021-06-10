@@ -126,15 +126,15 @@ class Projector:
         # Set the number of ticks to display for the x axis
         # Take the first and last ticks and every tick with an index as a given multiple,
         # depending on the selected timeframe
-        displayed_ticks = []
-        for t in range(len(self.__x)):
-            if t == 0:
-                displayed_ticks.append(self.__x[t])
-            elif t % multiple == 0:
-                displayed_ticks.append(self.__x[t])
-            elif t == len(self.__x) - 1:
-                displayed_ticks.append(self.__x[t])
-        self.__axis.set_xticks(displayed_ticks)
+        #displayed_ticks = []
+        #for t in range(len(self.__x)):
+        #    if t == 0:
+        #        displayed_ticks.append(self.__x[t])
+        #    elif t % multiple == 0:
+        #        displayed_ticks.append(self.__x[t])
+        #    elif t == len(self.__x) - 1:
+        #        displayed_ticks.append(self.__x[t])
+        #self.__axis.set_xticks(displayed_ticks)
 
         # Set the font size and rotation of the x axis ticks
         plt.setp(self.__axis.get_xticklabels(), rotation=45,

@@ -104,7 +104,6 @@ def save_rules():
     r_file = open("rules.json","w")
     json.dump(r_object,r_file)
     r_file.close
-
     return redirect("/parameters/")
 
 # Dashboard page

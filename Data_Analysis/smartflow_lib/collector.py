@@ -135,8 +135,10 @@ class Collector:
         # Fill dictionary with node data
         node_df = df.collect()
         for elm in node_df:
-            self.__data_node['Values'].append(elm[1])
-            self.__data_node['Timestamps'].append(datetime.fromtimestamp(float(elm[0])/1000))
+            if (self.__sensor != 'humidity' or
+             (elm[1] != 1 and elm[1] != 99.9  )):
+                self.__data_node['Values'].append(elm[1])
+                self.__data_node['Timestamps'].append(datetime.fromtimestamp(float(elm[0])/1000))
 
 
         # add a column to bucket by date at minute
