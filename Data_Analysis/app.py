@@ -97,11 +97,11 @@ def save_rules():
     web.rules = request.form["rules"]
     print(web.rules)
 
-    r_file = open("rules.json","r")
+    r_file = open(PATH_TO_RULES,"r")
     r_object = json.load(r_file)
     r_file.close
     r_object["RULES"]=web.rules
-    r_file = open("rules.json","w")
+    r_file = open(PATH_TO_RULES,"w")
     json.dump(r_object,r_file)
     r_file.close
     return redirect("/parameters/")
