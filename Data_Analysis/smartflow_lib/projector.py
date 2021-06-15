@@ -149,9 +149,12 @@ class Projector:
         self.__axis.legend()
 
         # Set a tight layout for the plot
-        self.__figure.tight_layout()
+        #self.__figure.tight_layout()
 
         # Return the plot as a PNG which can be displayed on the fly by Flask
         output = BytesIO()
-        FigureCanvasAgg(self.__figure).print_png(output)
+        try:
+            FigureCanvasAgg(self.__figure).print_png(output)
+        except:
+            pass
         return Response(output.getvalue(), mimetype="image/png")

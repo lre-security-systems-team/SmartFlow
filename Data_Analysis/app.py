@@ -114,8 +114,10 @@ def dashboard():
     # Retrieves data from the server if necessary
     try :
         if conf.skip_harvest != "True":
+            print('Verifying if data are up to date')
             har.fetch()
     except Exception :
+        print("Exception found in har.fetch()")
         pass
     # execute the workflow for the analysis
     conf.workflow_start(web.active_sensor, web.timeframe, web.node_nb)

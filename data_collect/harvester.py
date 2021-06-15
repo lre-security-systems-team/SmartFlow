@@ -172,40 +172,16 @@ class Harvest:
                         index="ibat-*", body=self.__fetch_mean(sensor, gte, lte), size=0)
 
 
-                    # Create the json file to save the daily data of a sensor type
-                    json_name = gte[:10] + '_' + str(sensor) + '.json'
-
-                    for node in self.__nodes:
-                        raw_node = es.search(
-                            index="ibat-*", body=self.__fetch_nodes(sensor, node, gte, lte), size=0)
-
-                        # Create the json file to save the daily data of a sensor type
-                        # of a specific node
-                        if self.__nodes.index(node) <= 0 and self.__nodes.index(node) < 9:
-                            json_name = gte[:10] + "_" + str(sensor) + '_' + str(
-                                node[7:15]) + '0' + str(node[17:-1]) + '.json'
-                        else:
-                            json_name = gte[:10] + "_" + str(sensor) + '_' + str(
-                                node[7:15]) + str(node[17:-1]) + '.json'
-
-# Ajouter le node à la base cassandra au moment de la récolte
-                        print("debug :" + json_name)
-                        sensor_number = re.search('(\d+)', json_name[-7:-5]).group()
-                        from_node_file_to_cassandra(raw_node,self.session,str(sensor),sensor_number)
-################################################################################
-
-# Ajout de la dernière date récolté dans la table information
-            #
-            lte = date_matrix["lte"].iloc[len(date_matrix["lte"])-1]
-            last_checked = datetime(year=int(lte[:4]),month=int(lte[5:7]),day=int(lte[8:10]),hour=23,minute=59,second=59)
-            self.session.execute("CREATE TABLE IF NOT EXISTS information(part int,\
+                lte = date_matrix["lte"].iloc[len(date_matrix["lte"])-1]
+                last_checked = datetime(year=int(lte[:4]),month=int(lte[5:7]),day=int(lte[8:10]),hour=23,minute=59,second=59)
+                self.session.execute("CREATE TABLE IF NOT EXISTS information(part int,\
                                          id_info int,\
                                          label text,\
                                          update_timestamp double,\
                                          info_timestamp double,\
                                          PRIMARY KEY ((part,id_info,label),update_timestamp))\
                                          WITH CLUSTERING ORDER BY (update_timestamp DESC)")
-            self.session.execute("INSERT INTO information(part,\
+                self.session.execute("INSERT INTO information(part,\
                                                           id_info,\
                                                           label,\
                                                           update_timestamp,\
