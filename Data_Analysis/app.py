@@ -217,6 +217,9 @@ def plot_sensor_data():
 
 @app.route('/dashboard/rules/')
 def show_rules():
+
+    conf.workflow_rule()
+
     path_to_rules = path.join(
         CUR_PATH, 'results', 'rules_anomaly', web.active_sensor, web.timeframe, 'rules_anomaly.json')
     web.df = read_json(path_or_buf=path_to_rules,

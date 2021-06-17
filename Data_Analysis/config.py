@@ -142,3 +142,13 @@ class Config:
             self.ana.verify_nodes(),
             self.ana.display_chart(self.ana.sensor)
             ]
+    # -------------------- go back to rule -------------------
+    def workflow_rule(self):
+        if self.ana != None:
+            self.ana.label_anomaly = "rules"
+            self.ana.display_chart(self.ana.sensor)
+
+            self._workflow = [
+            self.ana.verify_nodes(),
+            self.ana.display_chart(self.ana.sensor)
+            ]
