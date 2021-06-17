@@ -232,7 +232,7 @@ class Harvest:
             self.last_day = last_fetch_date
 
         # Verify if the last data in the database are from today or not
-        if self.last_day == self.today :
+        if self.last_day == date.today() :
             return True
         else:
             return False

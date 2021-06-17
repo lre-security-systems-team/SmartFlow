@@ -157,4 +157,6 @@ class Projector:
             FigureCanvasAgg(self.__figure).print_png(output)
         except:
             pass
+        plt.clf()
+        plt.close()
         return Response(output.getvalue(), mimetype="image/png")
