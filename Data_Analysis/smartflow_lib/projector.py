@@ -31,7 +31,7 @@ class Projector:
         Defines over which time period the analysis is performed
     """
 
-    def __init__(self, x, y, x_anomaly, y_anomaly, sensor,node_nb, timeframe):
+    def __init__(self, x, y, x_anomaly, y_anomaly, sensor,node_nb, timeframe,label_anomaly):
         """
         :rtype: smartflow.Projector
         :type x: pandas.Series
@@ -64,6 +64,8 @@ class Projector:
         # Create a Figure object and its axes from matplotlib library
         self.__figure, self.__axis = plt.subplots()
 
+        self.label_anomaly = label_anomaly
+
     def _displayAnalyses(self):
         """
         Graphs the data evolution and rule anomalies
@@ -87,7 +89,7 @@ class Projector:
             xfmt = md.DateFormatter('%H:%M:%S')
             ax.xaxis.set_major_formatter(xfmt)
         else:  # If we display more than one day
-            self.__axis.set_title(self.__sensor + " sensor"+ string_sensor + "data from " +
+            self.__axis.set_title(self.__sensor + " sensor"+ string_sensor + " data from " +
                                   self.__timeframe[0] + " to " + self.__timeframe[-1])
             ax=plt.gca()
             xfmt = md.DateFormatter('%Y-%m-%d')
@@ -107,7 +109,7 @@ class Projector:
         # Plot the graph for the anomalies with the timetable in ordinate
         # and the sensor's data in abscissa
         self.__axis.plot(self.__x_anomaly, self.__y_anomaly, '.',
-                         color=sns.xkcd_rgb["bright red"], label='rules\' anomalies')
+                         color=sns.xkcd_rgb["bright red"], label= self.label_anomaly + ' anomalies')
 
         # Set a multiple depending on the selected time period
         if len(self.__timeframe) == 7:  # Week
@@ -155,6 +157,8 @@ class Projector:
         output = BytesIO()
         try:
             FigureCanvasAgg(self.__figure).print_png(output)
+            FigureCanvasAgg(self.__figure).print("current_fig")
+            FigureCanvasAgg(self.__figure).clear()
         except:
             pass
         plt.clf()

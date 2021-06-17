@@ -111,6 +111,7 @@ class Config:
         self.ana = an.Analyser(sensor, timeframe, node_nb, col, iso_fo)
         self.ana.verify_nodes()
         self.ana.verify_rules()
+        self.ana.label_anomaly = "rules"
         self.ana.display_chart(self.ana.sensor)
 
         self._workflow = [
@@ -118,13 +119,26 @@ class Config:
         self.ana.display_chart(self.ana.sensor)
         ]
 
-
     # ------------------- Execute forest analysis -----------
     def workflow_forest(self):
         if self.ana != None :
             self.ana.isolation_forest()
+            self.ana.label_anomaly = "forest"
+            self.ana.display_chart(self.ana.sensor)
+
+            self._workflow = [
+            self.ana.verify_nodes(),
+            self.ana.display_chart(self.ana.sensor)
+            ]
 
     # ------------------- Execute LSTM analysis -------------
     def workflow_lstm(self):
         if self.ana != None :
             self.ana.lstm()
+            self.ana.label_anomaly = "lstm"
+            self.ana.display_chart(self.ana.sensor)
+
+            self._workflow = [
+            self.ana.verify_nodes(),
+            self.ana.display_chart(self.ana.sensor)
+            ]

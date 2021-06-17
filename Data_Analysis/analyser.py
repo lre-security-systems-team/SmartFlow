@@ -63,7 +63,6 @@ class Analyser:
         self.sensor = sensor
         # Defines a particular sensor or all
         self.node_nb = node_nb
-        print(node_nb)
         # List every nodes used in the system
         self.nodes = conf_file.get("NODES")
         # Defines over which time period the analysis is performed
@@ -116,6 +115,7 @@ class Analyser:
         self.rules_anomaly = pd.DataFrame()
         self.forest_anomaly = pd.DataFrame()
         self.lstm_anomaly = pd.DataFrame()
+        self.__label_anomaly = "rules"
 
         # Rules Analyser
         self.rules = ru.Rules()
@@ -134,12 +134,18 @@ class Analyser:
         y = self.mean_data['Values'].dropna()
 
         # Coordinates for anomalies
-        x_anomaly = self.rules_anomaly['Timestamps']
-        y_anomaly = self.rules_anomaly['Values']
-
+        if self.label_anomaly == "rules":
+            x_anomaly = self.rules_anomaly['Timestamps']
+            y_anomaly = self.rules_anomaly['Values']
+        elif self.label_anomaly == "lstm":
+            x_anomaly = self.lstm_anomaly['Timestamps']
+            y_anomaly = self.lstm_anomaly['Values']
+        elif self.label_anomaly == "forest":
+            x_anomaly = self.forest_anomaly['Timestamps']
+            y_anomaly = self.forest_anomaly['Values']
         # Instancing the projector class used for data display
         proj = pr.Projector(x, y, x_anomaly, y_anomaly,
-                            sensor,self.node_nb, self.timeframe_list)
+                            sensor,self.node_nb, self.timeframe_list, self.label_anomaly)
         picture = proj._displayAnalyses()
 
         return picture
