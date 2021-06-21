@@ -80,8 +80,8 @@ class Harvest:
         self.__password = config.get("SERVER_ID")[2]
 
         # Time-related variables
-        self.__today = date.today()
-        self.__yesterday = date.today() - timedelta(days=1)
+        #self.__today = date.today()
+        #self.__yesterday = date.today() - timedelta(days=1)
 
         # Initializes the date of the last update of the Data Lake
         # with the date of the first data present on the origin server.
@@ -171,6 +171,27 @@ class Harvest:
                     raw_mean = es.search(
                         index="ibat-*", body=self.__fetch_mean(sensor, gte, lte), size=0)
 
+                    json_name = gte[:10] + '_' + str(sensor) + '.json'
+
+                    for node in self.__nodes:
+                        raw_node = es.search(
+                            index="ibat-*", body=self.__fetch_nodes(sensor, node, gte, lte), size=0)
+
+                        # Create the json file to save the daily data of a sensor type
+                        # of a specific node
+                        if self.__nodes.index(node) <= 0 and self.__nodes.index(node) < 9:
+                            json_name = gte[:10] + "_" + str(sensor) + '_' + str(
+                                node[7:15]) + '0' + str(node[17:-1]) + '.json'
+                        else:
+                            json_name = gte[:10] + "_" + str(sensor) + '_' + str(
+                                node[7:15]) + str(node[17:-1]) + '.json'
+
+# Ajouter le node à la base cassandra au moment de la récolte
+                        print("debug :" + json_name)
+                        sensor_number = re.search('(\d+)', json_name[-7:-5]).group()
+                        from_node_file_to_cassandra(raw_node,self.session,str(sensor),sensor_number)
+################################################################################
+
 
                 lte = date_matrix["lte"].iloc[len(date_matrix["lte"])-1]
                 last_checked = datetime(year=int(lte[:4]),month=int(lte[5:7]),day=int(lte[8:10]),hour=23,minute=59,second=59)
@@ -215,7 +236,7 @@ class Harvest:
                 tmsps=self.spark.sql('SELECT update_timestamp,info_timestamp FROM history.'
                         + self.__keyspace +'.information WHERE part = 1 AND id_info = 1').collect()
                 # set the last fetch date as a date
-                if tmsps[0][0] > tmsps[0][1]:
+                if tmsps[0][0] < tmsps[0][1]:
                     last_fetch_date= date.fromtimestamp(tmsps[0][0])
                 else:
                     last_fetch_date= date.fromtimestamp(tmsps[0][1])
@@ -247,7 +268,7 @@ class Harvest:
         date_list = [str(self.last_day)]
         date_iterator = self.last_day
 
-        while date_iterator != self.yesterday:
+        while date_iterator != (date.today() - timedelta(days=1)):
             date_iterator += timedelta(days=1)
             date_list.append(str(date_iterator))
             # 2020-05-01T00:00:00Z
@@ -258,7 +279,7 @@ class Harvest:
 
             dic['gte'].append(date_list[i] + 'T00:00:00Z')
             dic['lte'].append(date_list[i] + 'T23:59:59Z')
-
+            print(dic)
         date_matrix = pandas.pandas.DataFrame(dic)
 
         return date_matrix

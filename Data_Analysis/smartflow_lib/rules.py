@@ -315,10 +315,18 @@ class Rules:
         self.data = data
         for elm in rules:
             # Vérifier si la règle correspond a notre type de capteur
-            if (elm[1][0] == sensor):
-                elm[0](data,elm[1][0],elm[1][1],elm[1][2],elm[1][3],elm[1][4])
-            elif (elm[1][2] == sensor):
-                elm[0](data,elm[1][2],elm[1][1],elm[1][0],elm[1][3],elm[1][4])
+            if (elm[0] != self.anomaly):
+                if (elm[1][0] == sensor):
+                    elm[0](self.data,elm[1][0],elm[1][1],elm[1][2],elm[1][3],elm[1][4])
+                elif (elm[1][2] == sensor):
+                    elm[0](self.data,elm[1][2],elm[1][1],elm[1][0],elm[1][3],elm[1][4])
+                else:
+                    pass
             else:
-                pass
+                if (elm[1][0] == sensor):
+                    elm[0](self.data,elm[1][0],elm[1][1],elm[1][2],elm[1][3],elm[1][4])
+                elif (elm[1][2] == sensor):
+                    elm[0](self.data,elm[1][2],elm[1][1],elm[1][0],elm[1][3],elm[1][4])
+                else:
+                    pass
         return self.ano
