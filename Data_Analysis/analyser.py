@@ -11,9 +11,9 @@ from re import search
 from os import path, listdir, makedirs
 from datetime import datetime, date, timedelta
 import re
-import findspark
-findspark.init()
-import pyspark_cassandra
+#import findspark
+#findspark.init()
+#import pyspark_cassandra
 import pyspark
 from pyspark import *
 from pyspark.sql import *

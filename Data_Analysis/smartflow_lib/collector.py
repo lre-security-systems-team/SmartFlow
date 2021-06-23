@@ -12,9 +12,9 @@ import pandas
 import pathlib
 from datetime import datetime, date, timedelta
 import re
-import findspark
-findspark.init()
-import pyspark_cassandra
+#import findspark
+#findspark.init()
+#import pyspark_cassandra
 import pyspark
 from pyspark import *
 from pyspark.sql import *

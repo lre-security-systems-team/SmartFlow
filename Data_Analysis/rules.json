@@ -1,1 +1,1 @@
-{"RULES": "suppress temperature > 24 before 18:00\r\nlight > 10 after 20:30\r\nlight > 10 before 6:00\r\n"}
+{"RULES": "light > 10 after 20:30\r\nlight > 10 before 6:00\r\n"}

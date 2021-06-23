@@ -15,9 +15,9 @@ from os import path, listdir, makedirs
 import pathlib
 from datetime import datetime
 import re
-import findspark
-findspark.init()
-import pyspark_cassandra
+#import findspark
+#findspark.init()
+#import pyspark_cassandra
 import pyspark
 from pyspark import *
 from pyspark.sql import *
@@ -236,7 +236,7 @@ class Harvest:
                 tmsps=self.spark.sql('SELECT update_timestamp,info_timestamp FROM history.'
                         + self.__keyspace +'.information WHERE part = 1 AND id_info = 1').collect()
                 # set the last fetch date as a date
-                if tmsps[0][0] < tmsps[0][1]:
+                if tmsps[0][0] > tmsps[0][1]:
                     last_fetch_date= date.fromtimestamp(tmsps[0][0])
                 else:
                     last_fetch_date= date.fromtimestamp(tmsps[0][1])
